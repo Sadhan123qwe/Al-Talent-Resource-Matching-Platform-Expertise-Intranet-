@@ -34,7 +34,8 @@ import TalentSpotlight from './components/TalentSpotlight';
 import EmployeeProfiles from './components/EmployeeProfiles';
 import BIReport from './components/BIReport';
 import SupabaseCabinet from './components/SupabaseCabinet';
-import { Employee } from './types';
+import ChatWidget from './components/ChatWidget';
+import { Employee, MatchResult } from './types';
 
 export default function App() {
   // Session tracking
@@ -64,6 +65,57 @@ export default function App() {
     tagsExp: string[];
     tagsTime: string[];
   } | null>(null);
+
+  // Unified Chat State
+  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'system' | 'assistant'; text: string }>>([
+    {
+      role: 'system',
+      text: 'Welcome to UTE Intelligence! Drag/upload a project spec document or paste your corporate recruitment email to trigger active vector analysis.'
+    }
+  ]);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatInputText, setChatInputText] = useState<string>('');
+
+  const addChatMessage = (role: 'user' | 'system' | 'assistant', text: string) => {
+    setChatMessages(prev => [...prev, { role, text }]);
+  };
+
+  const handleChatSend = async () => {
+    if (!chatInputText.trim()) return;
+    const userText = chatInputText;
+    setChatInputText('');
+    addChatMessage('user', userText);
+
+    if (userText.length > 50 && (userText.toLowerCase().includes('job') || userText.toLowerCase().includes('requirement') || userText.toLowerCase().includes('dear') || userText.toLowerCase().includes('looking for'))) {
+      addChatMessage('system', "Detected project specs in your text. Would you like to run full vector analysis to extract parameters? (Click 'Analyze Credentials').");
+    }
+
+    setChatLoading(true);
+    try {
+      const res = await fetch('/api/gemini/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          message: userText,
+          context: projectSpecs ? `Extracted spec tags: ${JSON.stringify(projectSpecs)}` : 'Platform is UTH-2 core matching portal.'
+        })
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        addChatMessage('assistant', data.response);
+      } else {
+        throw new Error(data.error);
+      }
+    } catch (err: any) {
+      addChatMessage('system', `API issue: ${err.message || 'Gemini server offline'}`);
+    } finally {
+      setChatLoading(false);
+    }
+  };
 
   // General notification state
   const [toasts, setToasts] = useState<Array<{ id: string; msg: string }>>([]);
@@ -181,189 +233,168 @@ export default function App() {
           </button>
         </div>
 
-        {/* Dynamic navigation tabs based on state */}
-        <nav className="flex flex-wrap items-center gap-1 text-xs font-semibold font-sans">
-          {token ? (
-            /* Manager Private Intranet Tabs */
-            <>
-              <button
-                onClick={() => setActiveTab('importer')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold
-                  ${activeTab === 'importer' 
-                    ? 'bg-brand-royal text-white shadow-sm' 
-                    : 'text-slate-500 hover:text-brand-royal hover:bg-brand-ice/20'}`}
-              >
-                <LayoutDashboard className="w-3.5 h-3.5" />
-                Match Specs
-              </button>
-
-              <button
-                onClick={() => {
-                  if (!projectSpecs) {
-                    addToast('⚠ Please analyze or mock search parameters in specification tab first!');
-                  }
-                  setActiveTab('match');
-                }}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold
-                  ${activeTab === 'match' 
-                    ? 'bg-brand-royal text-white shadow-sm' 
-                    : 'text-slate-500 hover:text-brand-royal hover:bg-brand-ice/20'}`}
-              >
-                <Brain className="w-3.5 h-3.5" />
-                Match Engine
-              </button>
-
-              <button
-                onClick={() => setActiveTab('chemistry')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold
-                  ${activeTab === 'chemistry' 
-                    ? 'bg-brand-royal text-white shadow-sm' 
-                    : 'text-slate-500 hover:text-brand-royal hover:bg-brand-ice/20'}`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                Team Chemistry
-              </button>
-
-              <button
-                onClick={() => setActiveTab('spotlight')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold
-                  ${activeTab === 'spotlight' 
-                    ? 'bg-brand-royal text-white shadow-sm' 
-                    : 'text-slate-500 hover:text-brand-royal hover:bg-brand-ice/20'}`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                Talent Spotlights
-              </button>
-
-
-
-              <button
-                onClick={() => setActiveTab('report')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold
-                  ${activeTab === 'report' 
-                    ? 'bg-brand-royal text-white shadow-sm' 
-                    : 'text-slate-500 hover:text-brand-royal hover:bg-brand-ice/20'}`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-                Executive BI Report
-              </button>
-            </>
-          ) : (
-            /* Public Organization Links */
-            <>
-              <a href="#company-hero" className="px-3 py-1.5 text-slate-500 hover:text-brand-royal hover:bg-brand-ice/20 rounded-lg transition-all">Overview</a>
-              <a href="#supabase-core" className="px-3 py-1.5 text-slate-500 hover:text-brand-royal hover:bg-brand-ice/20 rounded-lg transition-all">Supabase Live Replica</a>
-              <a href="#talent-roster" className="px-3 py-1.5 text-slate-500 hover:text-brand-royal hover:bg-brand-ice/20 rounded-lg transition-all">Corporate Roster</a>
-            </>
-          )}
-        </nav>
-
-        {/* User Identity Cluster / Client Portal Sign-In triggers */}
-        <div className="flex items-center justify-between md:justify-end gap-3.5 border-t md:border-t-0 border-slate-100 pt-3 md:pt-0">
-          {token ? (
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 text-left select-none">
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-royal text-white font-sans font-black text-xs shadow-sm uppercase">
-                  {user?.name?.split(' ').map((n: string) => n[0]).join('') || 'UT'}
+        {/* Clean Header (Tabs moved to sidebar) */}
+        <div className="flex items-center justify-end flex-1">
+          {/* User Identity Cluster / Client Portal Sign-In triggers */}
+          <div className="flex items-center justify-between md:justify-end gap-3.5 border-t md:border-t-0 border-slate-100 pt-3 md:pt-0">
+            {token ? (
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 text-left select-none">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-royal text-white font-sans font-black text-xs shadow-sm uppercase">
+                    {user?.name?.split(' ').map((n: string) => n[0]).join('') || 'UT'}
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-xs font-bold text-slate-800 leading-none">{user?.name || 'Manager Node'}</span>
+                    <span className="text-[9px] font-mono font-bold text-brand-blue uppercase tracking-widest mt-1 leading-none">
+                      {user?.role === 'manager' ? 'PM Executive' : 'Staff Consultant'}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-slate-800 leading-none">{user?.name || 'Manager Node'}</span>
-                  <span className="text-[9px] font-mono font-bold text-brand-blue uppercase tracking-widest mt-1 leading-none">
-                    {user?.role === 'manager' ? 'PM Executive' : 'Staff Consultant'}
-                  </span>
-                </div>
+                
+                <button
+                  onClick={handleDeauthorize}
+                  className="text-slate-400 hover:text-red-600 transition-colors cursor-pointer p-2 rounded-lg hover:bg-slate-100"
+                  title="Deauthorize Intranet Session"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
               </div>
-              
+            ) : (
               <button
-                onClick={handleDeauthorize}
-                className="text-slate-400 hover:text-red-600 transition-colors cursor-pointer p-2 rounded-lg hover:bg-slate-100"
-                title="Deauthorize Intranet Session"
+                onClick={() => setShowAuthModal(true)}
+                className="w-full md:w-auto bg-brand-royal hover:bg-brand-royal/90 text-white font-sans font-extrabold text-xs uppercase tracking-wider py-2 px-4.5 rounded-lg transition-all cursor-pointer shadow-md hover:shadow-lg flex items-center justify-center gap-1.5"
               >
-                <LogOut className="w-4 h-4" />
+                <Lock className="w-3.5 h-3.5" />
+                Client Portal Authorization
               </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setShowAuthModal(true)}
-              className="w-full md:w-auto bg-brand-royal hover:bg-brand-royal/90 text-white font-sans font-extrabold text-xs uppercase tracking-wider py-2 px-4.5 rounded-lg transition-all cursor-pointer shadow-md hover:shadow-lg flex items-center justify-center gap-1.5"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              Client Portal Authorization
-            </button>
-          )}
+            )}
+          </div>
         </div>
-
       </header>
 
       {/* ----------------- Main Frame & Display Logic ----------------- */}
       
       {token ? (
         /* ================= AUTHENTICATED PROJECT WORKSPACE ================= */
-        <main className="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-              className="flex flex-col"
-            >
-              {activeTab === 'importer' && (
-                <RequirementsImporter 
-                  token={token}
-                  metrics={{ totalEmployees, availableBenchCount, monthlyBenchEstimateCost }}
-                  onAnalysisResult={(specs) => {
-                    setProjectSpecs(specs);
-                    addToast(`✓ Specs mapped: "${specs.title}". Match algorithms enabled!`);
-                  }}
-                  onNavigate={(t) => setActiveTab(t)}
-                  onToast={addToast}
+        <main className="flex-1 p-4 md:p-6 w-full mx-auto flex flex-col">
+          {!projectSpecs ? (
+            // CENTRIC INITIAL LAYOUT
+            <div className="flex flex-col gap-8 max-w-4xl mx-auto w-full mt-6 flex-1">
+              <div className="text-center">
+                <h2 className="text-2xl font-bold text-slate-800 font-display">Intelligence Interface</h2>
+                <p className="text-slate-500 text-sm mt-2">Upload project requirements or converse below to extract actionable specifications.</p>
+              </div>
+              <RequirementsImporter 
+                token={token}
+                metrics={{ totalEmployees, availableBenchCount, monthlyBenchEstimateCost }}
+                onAnalysisResult={(specs) => {
+                  setProjectSpecs(specs);
+                  addToast(`✓ Specs mapped: "${specs.title}". Match algorithms enabled!`);
+                  if (activeTab === 'importer') setActiveTab('match');
+                }}
+                onNavigate={(t) => setActiveTab(t)}
+                onToast={addToast}
+                chatInputText={chatInputText}
+                addChatMessage={addChatMessage}
+              />
+              <ChatWidget 
+                messages={chatMessages}
+                inputText={chatInputText}
+                setInputText={setChatInputText}
+                onSend={handleChatSend}
+                loading={chatLoading}
+                className="w-full"
+              />
+            </div>
+          ) : (
+            // LEFT/RIGHT SPLIT LAYOUT
+            <div className="flex flex-col lg:flex-row gap-6 h-[85vh] w-full">
+              
+              {/* LEFT SIDEBAR: Persistent Tab Container */}
+              <div className="flex-1 flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-w-[60%]">
+                <div className="flex items-center gap-2 border-b border-slate-100 p-2 bg-slate-50/80 overflow-x-auto shrink-0">
+                  <button onClick={() => setActiveTab('match')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'match' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><Brain className="w-4 h-4"/> Match Results</button>
+                  <button onClick={() => setActiveTab('chemistry')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'chemistry' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><Users className="w-4 h-4"/> Team Chemistry</button>
+                  <button onClick={() => setActiveTab('spotlight')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'spotlight' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><Sparkles className="w-4 h-4"/> Team Spotlight</button>
+                  <button onClick={() => setActiveTab('report')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'report' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><BarChart3 className="w-4 h-4"/> Executive BI Report</button>
+                </div>
+                
+                <div className="flex-1 overflow-y-auto">
+                  <div className={`h-full ${activeTab === 'match' ? 'block' : 'hidden'}`}>
+                    <MatchEngine 
+                      token={token} projectSpecs={projectSpecs} onNavigate={setActiveTab} onToast={addToast}
+                      metrics={{ totalEmployees, availableBenchCount, monthlyBenchEstimateCost }} candidates={candidates} setCandidates={setCandidates}
+                    />
+                  </div>
+                  <div className={`h-full ${activeTab === 'chemistry' ? 'block' : 'hidden'}`}>
+                    <TeamChemistry 
+                      token={token} onToast={addToast} employees={employees} projectSpecs={projectSpecs} candidates={candidates}
+                    />
+                  </div>
+                  <div className={`h-full ${activeTab === 'spotlight' ? 'block' : 'hidden'}`}>
+                    <TalentSpotlight 
+                      token={token} onToast={addToast} onNavigate={setActiveTab} projectSpecs={projectSpecs} candidates={candidates}
+                    />
+                  </div>
+                  <div className={`h-full ${activeTab === 'report' ? 'block' : 'hidden'}`}>
+                    <BIReport 
+                      onToast={addToast} candidates={candidates}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT SIDEBAR: Control Panel & Chat */}
+              <div className="w-full lg:w-[35%] xl:w-[30%] flex flex-col gap-4 h-full">
+                
+                {/* Control Panel Data */}
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 shrink-0 flex flex-col gap-4">
+                  <div>
+                    <h3 className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-2">Extracted Project Skills</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {projectSpecs.skills.map((s, i) => (
+                        <span key={i} className="bg-blue-50 text-brand-royal text-xs px-2 py-0.5 rounded font-semibold border border-blue-100">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <hr className="border-slate-100" />
+                  
+                  <div>
+                    <h3 className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-2">Shortlisted Candidates ({candidates.length})</h3>
+                    <div className="flex flex-wrap gap-1">
+                      {candidates.length > 0 ? candidates.slice(0, 5).map(c => (
+                        <div key={c.employeeId} className="w-7 h-7 rounded-full bg-brand-royal text-white flex items-center justify-center text-[10px] font-bold" title={c.name}>
+                          {c.name.split(' ').map(n=>n[0]).join('')}
+                        </div>
+                      )) : <span className="text-xs text-slate-400 italic">No matches generated yet</span>}
+                    </div>
+                  </div>
+
+                  <hr className="border-slate-100" />
+
+                  {/* Navigation Panel */}
+                  <div className="flex flex-col gap-2">
+                    <button onClick={() => setActiveTab('match')} className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all border ${activeTab === 'match' ? 'bg-brand-royal text-white border-brand-royal shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}>1. RUN MATCH ENGINE</button>
+                    <button onClick={() => setActiveTab('chemistry')} className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all border ${activeTab === 'chemistry' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}>2. TEAM CHEMISTRY</button>
+                    <button onClick={() => setActiveTab('spotlight')} className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all border ${activeTab === 'spotlight' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}>3. TEAM SPOTLIGHT</button>
+                  </div>
+                </div>
+
+                {/* Chat UI pinned bottom */}
+                <ChatWidget 
+                  messages={chatMessages}
+                  inputText={chatInputText}
+                  setInputText={setChatInputText}
+                  onSend={handleChatSend}
+                  loading={chatLoading}
+                  className="flex-1 min-h-[300px]"
                 />
-              )}
 
-              {activeTab === 'match' && (
-                <MatchEngine 
-                  token={token}
-                  projectSpecs={projectSpecs}
-                  onNavigate={setActiveTab}
-                  onToast={addToast}
-                  metrics={{ totalEmployees, availableBenchCount, monthlyBenchEstimateCost }}
-                  candidates={candidates}
-                  setCandidates={setCandidates}
-                />
-              )}
+              </div>
 
-              {activeTab === 'chemistry' && (
-                <TeamChemistry 
-                  token={token}
-                  onToast={addToast}
-                  employees={employees}
-                  projectSpecs={projectSpecs}
-                  candidates={candidates}
-                />
-              )}
-
-              {activeTab === 'spotlight' && (
-                <TalentSpotlight 
-                  token={token}
-                  onToast={addToast}
-                  onNavigate={(t) => setActiveTab(t)}
-                  projectSpecs={projectSpecs}
-                  candidates={candidates}
-                />
-              )}
-
-
-
-              {activeTab === 'report' && (
-                <BIReport 
-                  onToast={addToast}
-                  candidates={candidates}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
+            </div>
+          )}
         </main>
       ) : (
         /* ================= PREMIUM BRANDING WEBSITE & LANDING PAGES ================= */

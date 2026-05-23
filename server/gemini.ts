@@ -322,7 +322,7 @@ Return in JSON with the exact schema:
     
     // If the user selected the old mock names, they'll get lower scores
     const isVeryGood = score >= 80;
-    let verdict = score >= 90 ? "Excellent" : (score >= 75 ? "Good" : "Poor");
+    let verdict: "Excellent" | "Good" | "Fair" | "Poor" = score >= 90 ? "Excellent" : (score >= 75 ? "Good" : "Poor");
 
     let conclusion = isVeryGood 
       ? `The selected members (${members.map(m=>m.name).join(', ')}) possess a powerful combination of skills highly suitable for "${projectTitle}". Their profile alignment yields a ${score}% synergy prediction.`

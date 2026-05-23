@@ -12,6 +12,8 @@ interface RequirementsImporterProps {
     availableBenchCount: number;
     monthlyBenchEstimateCost: number;
   };
+  chatInputText: string;
+  addChatMessage: (role: 'user' | 'system' | 'assistant', text: string) => void;
 }
 
 export default function RequirementsImporter({
@@ -19,23 +21,15 @@ export default function RequirementsImporter({
   onAnalysisResult,
   onNavigate,
   onToast,
-  metrics
+  metrics,
+  chatInputText,
+  addChatMessage
 }: RequirementsImporterProps) {
   const [file, setFile] = useState<File | null>(null);
   const [fileContent, setFileContent] = useState<string>('');
-  const [inputText, setInputText] = useState<string>('');
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [analysisStageName, setAnalysisStageName] = useState('');
-  
-  // Chat state
-  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'system' | 'assistant'; text: string }>>([
-    {
-      role: 'system',
-      text: 'Welcome to UTE Intelligence! Drag/upload a project spec document or paste your corporate recruitment email to trigger active vector analysis.'
-    }
-  ]);
-  const [chatLoading, setChatLoading] = useState(false);
 
   // Extracted output state
   const [extractedSpecs, setExtractedSpecs] = useState<{
@@ -93,13 +87,9 @@ export default function RequirementsImporter({
     }
   };
 
-  const addChatMessage = (role: 'user' | 'system' | 'assistant', text: string) => {
-    setChatMessages(prev => [...prev, { role, text }]);
-  };
-
   // Routine requirements analyzer triggered
   const triggerRequirementsAnalysis = async () => {
-    const rawInput = fileContent || inputText;
+    const rawInput = fileContent || chatInputText;
     if (!rawInput.trim()) {
       onToast('Please type a requirement brief or upload a document to analyze');
       return;
@@ -132,7 +122,7 @@ export default function RequirementsImporter({
         },
         body: JSON.stringify({
           content: rawInput,
-          isEmail: !fileContent && inputText.length > 30 && inputText.includes('@')
+          isEmail: !fileContent && chatInputText.length > 30 && chatInputText.includes('@')
         })
       });
 
@@ -160,44 +150,6 @@ export default function RequirementsImporter({
     }
   };
 
-  // General chat questions
-  const handleChatSend = async () => {
-    if (!inputText.trim()) return;
-    const userText = inputText;
-    setInputText('');
-    addChatMessage('user', userText);
-
-    // If text looks like a pasted email or spec, offer auto-parsing
-    if (userText.length > 50 && (userText.toLowerCase().includes('job') || userText.toLowerCase().includes('requirement') || userText.toLowerCase().includes('dear') || userText.toLowerCase().includes('looking for'))) {
-      addChatMessage('system', "Detected project specs in your text. Would you like to run full vector analysis to extract parameters? (Click 'Analyze Credentials' below).");
-    }
-
-    setChatLoading(true);
-    try {
-      const res = await fetch('/api/gemini/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          message: userText,
-          context: extractedSpecs ? `Extracted spec tags: ${JSON.stringify(extractedSpecs)}` : 'Platform is UTH-2 core matching portal.'
-        })
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        addChatMessage('assistant', data.response);
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      addChatMessage('system', `API issue: ${err.message || 'Gemini server offline'}`);
-    } finally {
-      setChatLoading(false);
-    }
-  };
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -275,71 +227,7 @@ export default function RequirementsImporter({
           )}
         </AnimatePresence>
 
-        {/* Active Analysis Chat box */}
-        <div className="bg-white border border-slate-200/90 rounded-xl overflow-hidden shadow-md flex flex-col">
-          
-          {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4 bg-slate-50 border-b border-slate-100">
-            <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="font-sans font-semibold text-slate-800 text-xs">UTE Intelligence AI Chat</span>
-            </div>
-            <p className="text-[10px] text-slate-400 font-mono tracking-wider">SECURE ENDPOINT</p>
-          </div>
-
-          {/* Messages block */}
-          <div className="p-4 flex flex-col gap-3 min-h-[190px] max-h-[300px] overflow-y-auto">
-            {chatMessages.map((msg, i) => (
-              <div 
-                key={i} 
-                className={`flex gap-3 text-xs leading-relaxed max-w-[85%]
-                  ${msg.role === 'user' ? 'self-end bg-blue-50 text-blue-900 border border-blue-100/50 rounded-2xl rounded-tr-none px-4 py-3' : 'bg-slate-50 text-slate-800 border border-slate-100 rounded-2xl rounded-tl-none px-4 py-3'}`}
-              >
-                <div className="flex flex-col gap-1.5 w-full">
-                  <span className="font-mono text-[9px] font-bold text-slate-400 capitalize">
-                    {msg.role === 'user' ? 'You' : 'UTE Intelligence Bot'}
-                  </span>
-                  <div className="whitespace-pre-wrap">{msg.text}</div>
-                </div>
-              </div>
-            ))}
-            
-            {chatLoading && (
-              <div className="flex gap-3 text-xs self-start bg-slate-50 text-slate-800 border border-slate-100 rounded-2xl rounded-tl-none px-4 py-3 max-w-[85%]">
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-600 animate-bounce"></span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-600 animate-bounce [animation-delay:0.2s]"></span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-600 animate-bounce [animation-delay:0.4s]"></span>
-                  <span className="text-slate-500 font-medium italic">Gemini is structuring feedback...</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Submit Row */}
-          <div className="flex border-t border-slate-100">
-            <textarea 
-              id="chat-writer"
-              className="flex-1 placeholder-slate-400 text-slate-800 font-medium text-xs p-4 resize-none outline-none focus:bg-slate-50/50 min-h-[50px] max-h-[100px] leading-relaxed"
-              placeholder="Paste email content here, or message general talent queries..."
-              value={inputText}
-              onChange={e => setInputText(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleChatSend();
-                }
-              }}
-            />
-            <button 
-              onClick={handleChatSend}
-              className="px-5 bg-blue-600 text-white shrink-0 hover:bg-blue-700 font-sans font-bold flex items-center justify-center transition-all duration-200 cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </div>
-
-        </div>
+        {/* Chat UI was extracted to App.tsx */}
 
         {/* Dynamic Analyze Controls & Analysis stage loading display */}
         <div className="flex flex-col gap-3">
@@ -347,9 +235,9 @@ export default function RequirementsImporter({
             <div className="flex gap-3">
               <button
                 onClick={triggerRequirementsAnalysis}
-                disabled={analyzing || (!fileContent && !inputText.trim())}
+                disabled={analyzing || (!fileContent && !chatInputText.trim())}
                 className={`flex items-center gap-2 py-3 px-5 text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-all cursor-pointer transform active:translate-y-0.5
-                  ${analyzing || (!fileContent && !inputText.trim())
+                  ${analyzing || (!fileContent && !chatInputText.trim())
                     ? 'bg-slate-100 text-slate-400 cursor-not-allowed shadow-none border border-slate-200'
                     : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:shadow-md hover:from-blue-700 hover:to-indigo-700'}`}
               >

@@ -513,7 +513,7 @@ export const Database = {
 
   addProject: async (project: Omit<Project, 'id' | 'status'> & { managerId?: string }): Promise<Project> => {
     const id = 'proj_' + Math.random().toString(36).substring(2, 9);
-    const newProj = {
+    const newProj: Project = {
       ...project,
       status: 'open',
       id
