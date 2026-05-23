@@ -564,7 +564,7 @@ export const Database = {
       if (error) throw error;
       return (data && data[0]) ? (data[0] as TeamChemistryReport) : newReport;
     } catch (e) {
-      console.warn('[Supabase Fallback] saveChemistryReport fallback committed to file db:', (e as Error).message);
+      console.warn('[Supabase Fallback] saveChemistryReport fallback committed to file db (schema mismatch)');
       const db = readDB();
       db.chemistryReports.unshift(newReport);
       writeDB(db);

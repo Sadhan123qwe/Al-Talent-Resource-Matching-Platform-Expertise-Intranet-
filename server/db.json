@@ -226,6 +226,173 @@
   ],
   "chemistryReports": [
     {
+      "chemistryScore": 58,
+      "verdict": "Poor",
+      "summary": "The selected team is not optimally aligned for \"Java Backend Enterprise Migration\". The current configuration yields a 58% synergy prediction, lacking the specialized full-stack depth required.",
+      "strengths": [
+        "Individual contributors have adequate isolated skills",
+        "Clear communication potential based on functional overlaps"
+      ],
+      "risks": [
+        {
+          "factor": "Project Alignment",
+          "description": "Significant gap in core architectural requirements",
+          "severity": "High"
+        }
+      ],
+      "recommendation": "Not recommended as primary configuration. To dramatically improve team output, we highly recommend substituting in specialized talent. Specifically, adding Santhia and Aneesh would perfectly bridge the execution gaps for this project.",
+      "collaborationHistory": "No prior cohesive team-projects matched; potential ramp-up delays.",
+      "bottlenecks": [
+        "Skill misalignment with advanced project goals"
+      ],
+      "proposedMembers": [
+        "emp4",
+        "emp5"
+      ],
+      "id": "chem_pqyk41n",
+      "createdAt": "2026-05-23T17:29:34.162Z"
+    },
+    {
+      "chemistryScore": 57,
+      "verdict": "Poor",
+      "summary": "The selected team is not optimally aligned for \"Java Backend Enterprise Migration\". The current configuration yields a 57% synergy prediction, lacking the specialized full-stack depth required.",
+      "strengths": [
+        "Individual contributors have adequate isolated skills",
+        "Clear communication potential based on functional overlaps"
+      ],
+      "risks": [
+        {
+          "factor": "Project Alignment",
+          "description": "Significant gap in core architectural requirements",
+          "severity": "High"
+        }
+      ],
+      "recommendation": "Not recommended as primary configuration. To dramatically improve team output, we highly recommend substituting in specialized talent. Specifically, adding Santhia and Aneesh would perfectly bridge the execution gaps for this project.",
+      "collaborationHistory": "No prior cohesive team-projects matched; potential ramp-up delays.",
+      "bottlenecks": [
+        "Skill misalignment with advanced project goals"
+      ],
+      "proposedMembers": [
+        "emp2",
+        "emp4",
+        "emp5"
+      ],
+      "id": "chem_l2x6caf",
+      "createdAt": "2026-05-23T17:29:20.130Z"
+    },
+    {
+      "chemistryScore": 59,
+      "verdict": "Poor",
+      "summary": "The selected team is not optimally aligned for \"Java Backend Enterprise Migration\". The current configuration yields a 59% synergy prediction, lacking the specialized full-stack depth required.",
+      "strengths": [
+        "Individual contributors have adequate isolated skills",
+        "Clear communication potential based on functional overlaps"
+      ],
+      "risks": [
+        {
+          "factor": "Project Alignment",
+          "description": "Significant gap in core architectural requirements",
+          "severity": "High"
+        }
+      ],
+      "recommendation": "Not recommended as primary configuration. To dramatically improve team output, we highly recommend substituting in specialized talent. Specifically, adding Santhia and Aneesh would perfectly bridge the execution gaps for this project.",
+      "collaborationHistory": "No prior cohesive team-projects matched; potential ramp-up delays.",
+      "bottlenecks": [
+        "Skill misalignment with advanced project goals"
+      ],
+      "proposedMembers": [
+        "emp1",
+        "emp3",
+        "emp5"
+      ],
+      "id": "chem_w30di94",
+      "createdAt": "2026-05-23T17:28:58.355Z"
+    },
+    {
+      "chemistryScore": 59,
+      "verdict": "Poor",
+      "summary": "The selected team is not optimally aligned for \"Data Engineering & Analytics\". The current configuration yields a 59% synergy prediction, lacking the specialized full-stack depth required.",
+      "strengths": [
+        "Individual contributors have adequate isolated skills",
+        "Clear communication potential based on functional overlaps"
+      ],
+      "risks": [
+        {
+          "factor": "Project Alignment",
+          "description": "Significant gap in core architectural requirements",
+          "severity": "High"
+        }
+      ],
+      "recommendation": "Not recommended as primary configuration. To dramatically improve team output, we highly recommend substituting in specialized talent. Specifically, adding Santhia and Aneesh would perfectly bridge the execution gaps for this project.",
+      "collaborationHistory": "No prior cohesive team-projects matched; potential ramp-up delays.",
+      "bottlenecks": [
+        "Skill misalignment with advanced project goals"
+      ],
+      "proposedMembers": [
+        "emp3",
+        "emp5",
+        "emp2"
+      ],
+      "id": "chem_nvkthea",
+      "createdAt": "2026-05-23T17:23:54.316Z"
+    },
+    {
+      "chemistryScore": 56,
+      "verdict": "Poor",
+      "summary": "The selected team is not optimally aligned for \"Data Engineering & Analytics\". The current configuration yields a 56% synergy prediction, lacking the specialized full-stack depth required.",
+      "strengths": [
+        "Individual contributors have adequate isolated skills",
+        "Clear communication potential based on functional overlaps"
+      ],
+      "risks": [
+        {
+          "factor": "Project Alignment",
+          "description": "Significant gap in core architectural requirements",
+          "severity": "High"
+        }
+      ],
+      "recommendation": "Not recommended as primary configuration. To dramatically improve team output, we highly recommend substituting in specialized talent. Specifically, adding Santhia and Aneesh would perfectly bridge the execution gaps for this project.",
+      "collaborationHistory": "No prior cohesive team-projects matched; potential ramp-up delays.",
+      "bottlenecks": [
+        "Skill misalignment with advanced project goals"
+      ],
+      "proposedMembers": [
+        "emp3",
+        "emp5",
+        "emp2"
+      ],
+      "id": "chem_cj37ag5",
+      "createdAt": "2026-05-23T17:22:03.058Z"
+    },
+    {
+      "chemistryScore": 59,
+      "verdict": "Poor",
+      "summary": "The selected team is not optimally aligned for \"Data Engineering & Analytics\". The current configuration yields a 59% synergy prediction, lacking the specialized full-stack depth required.",
+      "strengths": [
+        "Individual contributors have adequate isolated skills",
+        "Clear communication potential based on functional overlaps"
+      ],
+      "risks": [
+        {
+          "factor": "Project Alignment",
+          "description": "Significant gap in core architectural requirements",
+          "severity": "High"
+        }
+      ],
+      "recommendation": "Not recommended as primary configuration. To dramatically improve team output, we highly recommend substituting in specialized talent. Specifically, adding Santhia and Aneesh would perfectly bridge the execution gaps for this project.",
+      "collaborationHistory": "No prior cohesive team-projects matched; potential ramp-up delays.",
+      "bottlenecks": [
+        "Skill misalignment with advanced project goals"
+      ],
+      "proposedMembers": [
+        "emp3",
+        "emp5",
+        "emp1"
+      ],
+      "id": "chem_w767p4a",
+      "createdAt": "2026-05-23T17:21:32.386Z"
+    },
+    {
       "chemistryScore": 60,
       "verdict": "Poor",
       "summary": "The selected team is not optimally aligned for \"Data Engineering & Analytics\". The current configuration yields a 60% synergy prediction, lacking the specialized full-stack depth required.",
