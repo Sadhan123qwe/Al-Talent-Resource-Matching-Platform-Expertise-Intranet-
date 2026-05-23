@@ -1,0 +1,6 @@
+{
+  "name": "United Techno Employee",
+  "description": "AI-powered talent matching, team chemistry prediction, and proactive skill profiling platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
