@@ -9,6 +9,7 @@ interface MatchEngineProps {
     title: string;
     description: string;
     skills: string[];
+    rawInput?: string;
   } | null;
   onNavigate: (tab: string) => void;
   onToast: (msg: string) => void;
@@ -46,7 +47,7 @@ export default function MatchEngine({
           projectTitle: projectSpecs?.title || "Fintech Payment Migration Gateway",
           projectDescription: projectSpecs?.description || "Migration process of legacy gateway services to structured secure cloud payments API.",
           requiredSkills: projectSpecs?.skills || ["React", "Node.js", "AWS", "PostgreSQL", "Docker"],
-          rawInput: (projectSpecs as any)?.rawInput || projectSpecs?.description || ""
+          rawInput: projectSpecs?.rawInput || projectSpecs?.description || ""
         })
       });
 
@@ -76,14 +77,15 @@ export default function MatchEngine({
   // Dynamic complement skills since we need simulated skill-radar levels:
   const getRadarAlignment = (cand: MatchResult) => {
     const required = projectSpecs?.skills || ["React", "Node.js", "AWS", "PostgreSQL", "Docker"];
-    return required.map((reqSkill, idx) => {
+    const list = required.map((reqSkill, idx) => {
       const hasSkill = cand.employee?.skills?.some(s => s.toLowerCase().includes(reqSkill.toLowerCase()));
       const isDirectMatch = cand.directMatches?.some(m => m.toLowerCase().includes(reqSkill.toLowerCase()));
       let val = 25 + (cand.similarityScore % 10); // Base value
       if (hasSkill || isDirectMatch) val = 80 + ((cand.similarityScore + idx) % 20); // 80-99
       else if (cand.similarityScore > 60) val = 40 + ((cand.similarityScore + idx) % 30); // 40-69
-      return { name: reqSkill, val: val, req: 80 };
+      return { name: reqSkill, val: val, req: 80, exists: !!(hasSkill || isDirectMatch) };
     });
+    return list.filter(item => item.exists);
   };
 
   const getAdjacentSkills = (cand: MatchResult) => {
@@ -116,7 +118,7 @@ export default function MatchEngine({
           {/* Matches column left */}
           <div className="lg:col-span-1 flex flex-col gap-4">
             <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest leading-none">
-              Top Ranked Match Candidates
+              Best matches based on your requirements
             </span>
 
             <div className="flex flex-col gap-3">
@@ -144,7 +146,7 @@ export default function MatchEngine({
                         </div>
                         <div className="flex flex-col">
                           <h4 className="font-sans font-bold text-sm text-slate-800 leading-normal">{cand.name}</h4>
-                          <span className="text-[10px] text-slate-400 font-mono tracking-wide leading-none mt-1">ID: {cand.employeeId}</span>
+                          <span className="text-[10px] text-slate-400 font-mono tracking-wide leading-none mt-1">{cand.employee?.roleTitle || "Staff Consultant"}</span>
                         </div>
                       </div>
 

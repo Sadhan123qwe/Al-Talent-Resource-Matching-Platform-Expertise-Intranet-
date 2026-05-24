@@ -340,12 +340,24 @@ routes.post('/projects', authMiddleware, async (req: AuthenticatedRequest, res: 
 
 routes.post('/match/analyze', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const { content, isEmail } = req.body;
-    if (!content) {
-      return res.status(400).json({ error: 'Please submit text or file content to analyze' });
+    const { content, history, isEmail } = req.body;
+    if (!content && (!history || !history.length)) {
+      return res.status(400).json({ error: 'Please submit text, file content, or conversation history to analyze' });
     }
 
-    const extracted = await analyzeRequirements(content, !!isEmail);
+    let fullContent = content || "";
+    if (history && Array.isArray(history)) {
+      fullContent = history
+        .filter((h: any) => h.role !== 'system')
+        .map((h: any) => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.text}`)
+        .join('\n\n');
+      
+      if (content && (!history.length || history[history.length - 1].text !== content)) {
+        fullContent += `\n\nUser: ${content}`;
+      }
+    }
+
+    const extracted = await analyzeRequirements(fullContent, !!isEmail);
     res.json({ success: true, extracted });
   } catch (e: any) {
     res.status(500).json({ error: e.message });
@@ -510,13 +522,28 @@ routes.get('/metrics', authMiddleware, async (req: Request, res: Response) => {
 
 routes.post('/gemini/chat', async (req: Request, res: Response) => {
   try {
-    const { message, context } = req.body;
+    const { message, history, context } = req.body;
     const ai = getGemini();
 
-    const prompt = `You are UTE Intelligence, the AI advisor for the United Techno Employee Staffing Platform.
-Your goal is to answer queries matching staffing queries, project briefs, or general HR insights about the organization.
+    // Map history to Gemini API contents format
+    const contents: any[] = [];
+    if (history && Array.isArray(history)) {
+      history.forEach((h: any) => {
+        if (h.role === 'user') {
+          contents.push({ role: 'user', parts: [{ text: h.text }] });
+        } else if (h.role === 'assistant' || h.role === 'model') {
+          contents.push({ role: 'model', parts: [{ text: h.text }] });
+        }
+      });
+    }
 
-Current User Inquiry: "${message}"
+    // Append the current message if it's not already in the history list
+    if (message && (!contents.length || contents[contents.length - 1].parts[0].text !== message)) {
+      contents.push({ role: 'user', parts: [{ text: message }] });
+    }
+
+    const systemInstruction = `You are UTE Intelligence, the AI advisor for the United Techno Employee Staffing Platform.
+Your goal is to answer queries matching staffing queries, project briefs, or general HR insights about the organization.
 
 HR System Context Information if available:
 ${context || 'Staffing platform handles React/Node/GCP developers.'}
@@ -524,14 +551,17 @@ ${context || 'Staffing platform handles React/Node/GCP developers.'}
 Keep response professional, positive, concise, and structured with clean bullet points. Format with Markdown.`;
 
     const chatRes = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: prompt
+      model: "gemini-2.5-flash",
+      contents: contents.length > 0 ? contents : [{ role: 'user', parts: [{ text: message }] }],
+      config: {
+        systemInstruction
+      }
     });
 
     res.json({ response: chatRes.text || "I was unable to complete the query. Please retry." });
 
   } catch (e: any) {
-    console.log('[Fallback Engine] Chat AI offline. Returning deterministic response.');
+    console.log('[Fallback Engine] Chat AI offline. Returning deterministic response.', e);
     res.json({ response: "I am currently running in offline deterministic mode. For live interactive chat, please provide a valid Google Gemini API key. \n\nHowever, I am fully capable of processing your project requirements and team chemistry requests through our internal robust fallback engine!" });
   }
 });

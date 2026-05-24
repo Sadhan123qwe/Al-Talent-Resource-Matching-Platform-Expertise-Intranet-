@@ -45,7 +45,7 @@ export default function TeamChemistry({ token, onToast, employees, projectSpecs,
 
   const handleAnalyzeChemistry = async () => {
     if (selectedIds.length < 2) {
-      onToast('⚠ Select at least 2 employees to run Team Chemistry evaluation');
+      onToast('⚠ Select at least 2 employees to run Team Fit Score evaluation');
       return;
     }
 
@@ -60,14 +60,14 @@ export default function TeamChemistry({ token, onToast, employees, projectSpecs,
         body: JSON.stringify({
           memberIds: selectedIds,
           projectTitle: projectSpecs?.title || "Custom Search Project",
-          projectDescription: projectSpecs?.description || "Evaluation of general team chemistry for general cloud and performance profiling tasks."
+          projectDescription: projectSpecs?.description || "Evaluation of general team fit score for general cloud and performance profiling tasks."
         })
       });
 
       const data = await res.json();
       if (res.ok) {
         setReport(data.report);
-        onToast('✓ AI Team Chemistry analysis generated successfully!');
+        onToast('✓ AI Team Fit Score analysis generated successfully!');
       } else {
         throw new Error(data.error);
       }
@@ -132,7 +132,7 @@ export default function TeamChemistry({ token, onToast, employees, projectSpecs,
                 ? 'bg-slate-300 text-slate-400 cursor-not-allowed shadow-none'
                 : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'}`}
           >
-            {submitting ? 'Analyzing synergy vectors...' : 'Analyze Team Chemistry'}
+            {submitting ? 'Analyzing synergy vectors...' : 'Analyze Team Fit Score'}
           </button>
         </div>
 
@@ -297,7 +297,7 @@ export default function TeamChemistry({ token, onToast, employees, projectSpecs,
                     JUDGE DEMO HIGHLIGHT SPOTLIGHT
                   </span>
                   <div className="font-medium text-slate-700 pl-2.5 border-l-2 border-amber-500">
-                    <strong className="text-amber-800">Team Chemistry Prediction:</strong> {report.summary}
+                    <strong className="text-amber-800">Team Fit Score Prediction:</strong> {report.summary}
                   </div>
                 </div>
 
@@ -338,7 +338,7 @@ export default function TeamChemistry({ token, onToast, employees, projectSpecs,
               <div className="flex flex-col items-center justify-center p-12 bg-white border border-dashed border-slate-200 rounded-2xl min-h-[300px]">
                 <Users className="w-8 h-8 text-slate-300 mb-2 anim-pulse" />
                 <p className="text-xs font-sans text-slate-500 font-semibold text-center leading-normal">
-                  PM Selection required: Select at least 2 potential team members in the left tray to generate predictive chemistry score assessments.
+                  PM Selection required: Select at least 2 potential team members in the left tray to generate predictive team fit score assessments.
                 </p>
               </div>
             )}

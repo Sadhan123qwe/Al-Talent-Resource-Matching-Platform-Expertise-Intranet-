@@ -36,6 +36,7 @@ import BIReport from './components/BIReport';
 import ChatWidget from './components/ChatWidget';
 import AttachmentModal from './components/AttachmentModal';
 import { Employee, MatchResult } from './types';
+import { useChat } from './lib/ChatContext';
 
 export default function App() {
   // Session tracking
@@ -67,24 +68,24 @@ export default function App() {
     rawInput?: string;
   } | null>(null);
 
-  // Unified Chat State
-  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'system' | 'assistant'; text: string }>>([
-    {
-      role: 'system',
-      text: 'Welcome to UTE Intelligence! Drag/upload a project spec document or paste your corporate recruitment email to trigger active vector analysis.'
-    }
-  ]);
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatInputText, setChatInputText] = useState<string>('');
-
-  const addChatMessage = (role: 'user' | 'system' | 'assistant', text: string) => {
-    setChatMessages(prev => [...prev, { role, text }]);
-  };
+  // Consume Shared Chat state from ChatProvider
+  const {
+    chatMessages,
+    chatLoading,
+    setChatLoading,
+    chatInputText,
+    setChatInputText,
+    analyzing,
+    setAnalyzing,
+    addChatMessage
+  } = useChat();
 
   const handleChatSend = async () => {
     if (!chatInputText.trim()) return;
     const userText = chatInputText;
     setChatInputText('');
+    
+    const conversationHistory = [...chatMessages, { role: 'user' as const, text: userText }];
     addChatMessage('user', userText);
 
     if (userText.length > 50 && (userText.toLowerCase().includes('job') || userText.toLowerCase().includes('requirement') || userText.toLowerCase().includes('dear') || userText.toLowerCase().includes('looking for'))) {
@@ -101,6 +102,7 @@ export default function App() {
         },
         body: JSON.stringify({
           message: userText,
+          history: conversationHistory,
           context: projectSpecs ? `Extracted spec tags: ${JSON.stringify(projectSpecs)}` : 'Platform is UTH-2 core matching portal.'
         })
       });
@@ -122,7 +124,6 @@ export default function App() {
   };
 
   // Requirements Analyzer
-  const [analyzing, setAnalyzing] = useState(false);
   const [isAttachmentModalOpen, setIsAttachmentModalOpen] = useState(false);
 
   const triggerRequirementsAnalysis = async () => {
@@ -131,8 +132,11 @@ export default function App() {
       return;
     }
 
+    const currentInput = chatInputText;
     setAnalyzing(true);
-    addChatMessage('user', chatInputText);
+    
+    const conversationHistory = [...chatMessages, { role: 'user' as const, text: currentInput }];
+    addChatMessage('user', currentInput);
     
     try {
       const res = await fetch('/api/match/analyze', {
@@ -142,8 +146,9 @@ export default function App() {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          content: chatInputText,
-          isEmail: chatInputText.length > 30 && chatInputText.includes('@')
+          content: currentInput,
+          history: conversationHistory,
+          isEmail: currentInput.length > 30 && currentInput.includes('@')
         })
       });
 
@@ -156,6 +161,11 @@ export default function App() {
       addChatMessage('assistant', `✅ **Vector Extraction Complete** for "${data.extracted.extractedTitle}":\n\n- **Objective**: ${data.extracted.summary}\n- **Skills**: ${data.extracted.tagsTech.join(', ')}\n- **Timeline**: ${data.extracted.tagsTime.join(', ')}`);
       addToast('✓ Multi-dimension requirements analyzed successfully!');
 
+      const conversationText = conversationHistory
+        .filter(h => h.role !== 'system')
+        .map(h => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.text}`)
+        .join('\n\n');
+
       setProjectSpecs({
         title: data.extracted.extractedTitle,
         description: data.extracted.summary,
@@ -163,7 +173,7 @@ export default function App() {
         tagsTech: data.extracted.tagsTech,
         tagsExp: data.extracted.tagsExp,
         tagsTime: data.extracted.tagsTime,
-        rawInput: chatInputText
+        rawInput: conversationText
       });
 
       if (activeTab === 'importer') {
@@ -384,8 +394,8 @@ export default function App() {
               {/* LEFT SIDEBAR: Persistent Tab Container */}
               <div className="flex-1 flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-w-[60%]">
                 <div className="flex items-center gap-2 border-b border-slate-100 p-2 bg-slate-50/80 overflow-x-auto shrink-0">
-                  <button onClick={() => setActiveTab('match')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'match' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><Brain className="w-4 h-4"/> Match Results</button>
-                  <button onClick={() => setActiveTab('chemistry')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'chemistry' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><Users className="w-4 h-4"/> Team Chemistry</button>
+                  <button onClick={() => setActiveTab('match')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'match' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><Brain className="w-4 h-4"/> AI Match Results</button>
+                  <button onClick={() => setActiveTab('chemistry')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'chemistry' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><Users className="w-4 h-4"/> Team Fit Score</button>
                   <button onClick={() => setActiveTab('spotlight')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'spotlight' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><Sparkles className="w-4 h-4"/> Team Spotlight</button>
                   <button onClick={() => setActiveTab('report')} className={`px-4 py-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'report' ? 'bg-white text-brand-royal shadow-sm border border-slate-200/50' : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700'}`}><BarChart3 className="w-4 h-4"/> Executive BI Report</button>
                 </div>
@@ -447,7 +457,7 @@ export default function App() {
                   {/* Navigation Panel */}
                   <div className="flex flex-col gap-2">
                     <button onClick={() => setActiveTab('match')} className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all border ${activeTab === 'match' ? 'bg-brand-royal text-white border-brand-royal shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}>1. RUN MATCH ENGINE</button>
-                    <button onClick={() => setActiveTab('chemistry')} className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all border ${activeTab === 'chemistry' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}>2. TEAM CHEMISTRY</button>
+                    <button onClick={() => setActiveTab('chemistry')} className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all border ${activeTab === 'chemistry' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}>2. TEAM FIT SCORE</button>
                     <button onClick={() => setActiveTab('spotlight')} className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all border ${activeTab === 'spotlight' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}>3. TEAM SPOTLIGHT</button>
                   </div>
                 </div>
@@ -578,18 +588,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* AI Assistant robot widget */}
-                <div className="bg-white border border-slate-100/80 rounded-2xl p-3.5 shadow-md w-full max-w-xs absolute top-0.5 right-0.5 z-10 hover:-translate-y-1 transition-transform duration-300 hidden sm:flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-brand-ice text-brand-royal flex items-center justify-center shrink-0">
-                    <Bot className="w-5 h-5" />
-                  </div>
-                  <div className="flex flex-col text-left">
-                    <h5 className="text-xs font-bold text-slate-800 leading-none">AI Assistant</h5>
-                    <p className="text-[10px] text-slate-450 mt-1 leading-tight font-medium">Finding the best matches for you...</p>
-                    <div className="w-16 h-1 mt-1.5 bg-gradient-to-r from-brand-royal/30 via-brand-blue/30 to-transparent rounded-full"></div>
-                  </div>
-                </div>
-
                 {/* Top Matches & Match Insights overlay grid */}
                 <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-5 relative z-10 items-stretch mt-4">
                   
@@ -691,28 +689,7 @@ export default function App() {
 
               </div>
 
-              {/* Centered Login Card - Right in the center of the website landing page layout */}
-              <div className="col-span-12 flex justify-center mt-6">
-                <div className="bg-white/90 backdrop-blur-md border border-brand-sky/20 rounded-2xl p-6.5 shadow-[0_15px_35px_rgba(0,0,0,0.08)] flex flex-col items-center text-center max-w-lg w-full relative overflow-hidden group hover:shadow-xl transition-shadow duration-300">
-                  {/* Decorative gradient glow */}
-                  <div className="absolute -inset-10 bg-gradient-to-r from-brand-royal/5 to-brand-blue/5 rounded-full blur-2xl opacity-60 group-hover:scale-105 transition-transform duration-500"></div>
-                  <div className="relative z-10 flex flex-col items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-xl bg-brand-royal/10 text-brand-royal flex items-center justify-center shadow-sm">
-                      <Lock className="w-5.5 h-5.5" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <h3 className="font-display font-black text-lg text-slate-900 leading-tight">Secure Staffing Portal Access</h3>
-                      <p className="text-xs text-slate-455 max-w-sm">Sign in to search our database of active consultants, review detailed AI matching logic, and export reports.</p>
-                    </div>
-                    <button
-                      onClick={() => setShowAuthModal(true)}
-                      className="mt-2 bg-gradient-to-r from-brand-royal to-brand-blue hover:from-brand-royal/95 hover:to-brand-blue/95 text-white font-sans font-bold text-xs uppercase tracking-wider py-3.5 px-10 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer transform active:translate-y-0.5 flex items-center justify-center gap-2"
-                    >
-                      Login to CollabX Platform
-                    </button>
-                  </div>
-                </div>
-              </div>
+
             </div>
           </section>
 

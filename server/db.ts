@@ -405,8 +405,20 @@ export const Database = {
       if (data && data.length > 0) {
         return data as Employee[];
       } else {
-        console.warn('[Supabase Fallback] getEmployees returned 0 rows, defaulting to local file db to ensure UI functions.');
-        return readDB().employees;
+        console.warn('[Supabase Setup] getEmployees returned 0 rows. Auto-seeding default employees into Supabase...');
+        const defaultEmployees = readDB().employees;
+        const { data: insertData, error: insertError } = await supabase
+          .from('employees')
+          .insert(defaultEmployees)
+          .select();
+        
+        if (insertError) {
+          console.error('[Supabase Setup] Auto-seeding employees failed:', insertError.message);
+          return defaultEmployees;
+        }
+        
+        console.log('[Supabase Setup] Auto-seeding employees completed successfully!');
+        return insertData as Employee[];
       }
     } catch (e) {
       console.warn('[Supabase Fallback] getEmployees defaulted to local file db:', (e as Error).message);
@@ -486,7 +498,24 @@ export const Database = {
     try {
       const { data, error } = await supabase.from('projects').select('*');
       if (error) throw error;
-      return data as Project[];
+      if (data && data.length > 0) {
+        return data as Project[];
+      } else {
+        console.warn('[Supabase Setup] getProjects returned 0 rows. Auto-seeding default projects into Supabase...');
+        const defaultProjects = readDB().projects;
+        const { data: insertData, error: insertError } = await supabase
+          .from('projects')
+          .insert(defaultProjects)
+          .select();
+        
+        if (insertError) {
+          console.error('[Supabase Setup] Auto-seeding projects failed:', insertError.message);
+          return defaultProjects;
+        }
+        
+        console.log('[Supabase Setup] Auto-seeding projects completed successfully!');
+        return insertData as Project[];
+      }
     } catch (e) {
       console.warn('[Supabase Fallback] getProjects defaulted to file db:', (e as Error).message);
       return readDB().projects;

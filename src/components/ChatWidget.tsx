@@ -48,10 +48,7 @@ export default function ChatWidget({
       <div className="bg-slate-950/80 border-b border-slate-800 px-4 py-2.5 flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
-          <span className="font-mono text-[9px] font-bold text-slate-400 uppercase tracking-widest">UTE Intelligence AI Chat</span>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="text-[8px] font-mono text-slate-400 border border-slate-800 px-2 py-0.5 rounded bg-slate-900">SECURE ENDPOINT</span>
-          </div>
+          <span className="font-mono text-[9px] font-bold text-slate-400 uppercase tracking-widest">CollabX AI · Online</span>
         </div>
 
         {/* Mode Toggle */}
@@ -77,7 +74,7 @@ export default function ChatWidget({
           <div key={idx} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
             {msg.role !== 'user' && (
                <span className="text-[8px] font-mono font-bold text-slate-500 mb-0.5 ml-1">
-                 {msg.role === 'system' ? 'SYSTEM' : 'UTE Intelligence Bot'}
+                 {msg.role === 'system' ? 'SYSTEM' : 'CollabX Bot'}
                </span>
             )}
             <div className={`
@@ -94,7 +91,7 @@ export default function ChatWidget({
         ))}
         {loading && (
           <div className="flex flex-col items-start">
-            <span className="text-[8px] font-mono font-bold text-slate-500 mb-0.5 ml-1">UTE Intelligence Bot</span>
+            <span className="text-[8px] font-mono font-bold text-slate-500 mb-0.5 ml-1">CollabX Bot</span>
             <div className="bg-slate-800 border border-slate-700/60 rounded-xl rounded-bl-none px-3 py-2 flex items-center gap-2">
               <Activity className="w-3.5 h-3.5 text-brand-royal animate-spin" />
               <span className="text-xs text-slate-400 font-mono">

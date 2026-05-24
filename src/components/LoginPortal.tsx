@@ -143,7 +143,7 @@ export default function LoginPortal({ onSuccess, onToast }: LoginPortalProps) {
         >
           <BrandLogo size="lg" />
           <p className="text-xs font-mono font-bold tracking-widest text-brand-royal/70 uppercase mt-2">
-            AI-Driven Staffing Intelligence Core v3.2
+            CollabX — AI Talent Match
           </p>
         </motion.div>
 
@@ -197,7 +197,7 @@ export default function LoginPortal({ onSuccess, onToast }: LoginPortalProps) {
                 : 'bg-emerald-50/50 border-emerald-100 text-emerald-700'}`}
             >
               <Activity className="w-4 h-4 animate-pulse shrink-0" />
-              <span>Use company domains only to trigger auto-fill from Github / Jira webhooks</span>
+              <span>Sign in with your United Techno company email</span>
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -300,7 +300,7 @@ export default function LoginPortal({ onSuccess, onToast }: LoginPortalProps) {
                       ? 'bg-brand-royal hover:bg-brand-royal/90 shadow-brand-royal/20 hover:shadow-brand-royal/30' 
                       : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20 hover:shadow-emerald-500/30'}`}
               >
-                {loading ? 'Validating Core node...' : isRegister ? 'Deconstruct & Onboard' : 'Secure Authorization'}
+                {loading ? 'Validating Core node...' : isRegister ? 'Deconstruct & Onboard' : 'Enter the Platform'}
               </button>
             </form>
 

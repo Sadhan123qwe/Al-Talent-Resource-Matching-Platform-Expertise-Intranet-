@@ -56,7 +56,7 @@ Respond in JSON with the exact schema:
 
     console.log("Prompt (first 500 chars):",prompt);
     const res = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-2.5-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -184,7 +184,7 @@ Respond in JSON with the exact schema:
 
     console.log("Prompt (first 500 chars):",prompt);
     const res = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-2.5-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -280,7 +280,7 @@ Return in JSON with the exact schema:
 }`;
 
     const res = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-2.5-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -391,7 +391,7 @@ Respond in JSON with the exact schema:
 ]`;
 
     const res = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-2.5-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
