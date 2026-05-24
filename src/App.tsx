@@ -104,11 +104,14 @@ export default function App() {
         })
       });
 
-      const data = await res.json();
+      const chatText = await res.text();
+      let data: any;
+      try { data = JSON.parse(chatText); }
+      catch { throw new Error('Server returned invalid response'); }
       if (res.ok) {
         addChatMessage('assistant', data.response);
       } else {
-        throw new Error(data.error);
+        throw new Error(data?.error || 'Server error');
       }
     } catch (err: any) {
       addChatMessage('system', `API issue: ${err.message || 'Gemini server offline'}`);
@@ -143,8 +146,11 @@ export default function App() {
         })
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Vector parsing failed');
+      const text = await res.text();
+      let data: any;
+      try { data = JSON.parse(text); }
+      catch { throw new Error('Server returned invalid response: ' + text.substring(0, 200)); }
+      if (!res.ok) throw new Error(data?.error || 'Vector parsing failed');
 
       addChatMessage('assistant', `✅ **Vector Extraction Complete** for "${data.extracted.extractedTitle}":\n\n- **Objective**: ${data.extracted.summary}\n- **Skills**: ${data.extracted.tagsTech.join(', ')}\n- **Timeline**: ${data.extracted.tagsTime.join(', ')}`);
       addToast('✓ Multi-dimension requirements analyzed successfully!');
