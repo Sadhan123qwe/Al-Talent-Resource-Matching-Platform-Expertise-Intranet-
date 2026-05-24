@@ -83,13 +83,31 @@ export default function LoginPortal({ onSuccess, onToast }: LoginPortalProps) {
         })
       });
 
-      const data = await response.json();
+      const text = await response.text();
+      let data: any = {};
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Server authorization failed');
+      try {
+        if (text) {
+          data = JSON.parse(text);
+        }
+      } catch (err) {
+        console.error('Failed to parse JSON response:', text);
+        if (!response.ok) {
+          throw new Error(`Server Error (${response.status}): The server returned an invalid response.`);
+        }
+        throw new Error('Invalid JSON response from server');
       }
 
-      onToast(`Welcome, ${data.user.name || 'User'}! Setting up secure session...`);
+      if (!response.ok) {
+        throw new Error(data.error || data.message || 'Server authorization failed');
+      }
+
+      // Check if Supabase auth returned an error object inside the data
+      if (data.error && typeof data.error === 'object') {
+        throw new Error(data.error.message || 'Supabase authentication failed');
+      }
+
+      onToast(`Welcome, ${data.user?.name || 'User'}! Setting up secure session...`);
       onSuccess(data.token, data.user);
 
     } catch (err: any) {

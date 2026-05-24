@@ -10,7 +10,9 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.en
  * 1. Define variables in .env inside the workspace.
  * 2. Feed security credentials over TLS.
  */
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = (supabaseUrl && supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null as any;
 
 /**
  * Example function showing standard PostgreSQL query operations.
