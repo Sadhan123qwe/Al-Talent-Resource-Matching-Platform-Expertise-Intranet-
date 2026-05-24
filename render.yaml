@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: united-techno-app
+    env: docker
+    region: oregon
+    plan: free
+    dockerCommand: "npm start"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # REMEMBER to add your secrets in the Render Dashboard!
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VITE_GEMINI_API_KEY
+        sync: false
