@@ -16,9 +16,21 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.log('[Supabase Setup] Server-side Supabase client initialized with URL:', supabaseUrl);
 }
 
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '';
+
 // Only initialize if keys are present to prevent "supabaseUrl is required" crash
 export const supabase = (supabaseUrl && supabaseAnonKey) 
   ? createClient(supabaseUrl, supabaseAnonKey) 
+  : null as any;
+
+// Admin client for auth operations
+export const supabaseAdmin = (supabaseUrl && supabaseServiceKey)
+  ? createClient(supabaseUrl, supabaseServiceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    })
   : null as any;
 
 const DB_FILE = path.join(process.cwd(), 'server', 'db.json');

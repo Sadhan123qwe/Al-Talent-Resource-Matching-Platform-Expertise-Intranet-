@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import { Database } from './db';
+import { Database, supabaseAdmin } from './db';
 import { getGemini, analyzeRequirements, matchCandidates, calculateChemistry, generateSpotlights } from './gemini';
 import { User } from '../src/types';
 
@@ -59,6 +59,30 @@ routes.post('/auth/register', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Email has already been registered' });
     }
 
+    // Ensure we are using POST method (Fixing 405 Method Not Allowed assumption)
+    if (req.method !== 'POST') {
+      return res.status(405).json({ error: 'Method Not Allowed' });
+    }
+
+    let authUserId = 'u_' + Math.random().toString(36).substring(2, 9);
+    
+    // 2. Use Supabase Admin client to create user if configured
+    if (supabaseAdmin) {
+      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { name, role, employeeId, department }
+      });
+
+      if (authError) {
+        return res.status(400).json({ error: authError.message });
+      }
+      if (authData.user) {
+        authUserId = authData.user.id;
+      }
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
     const addedUser = await Database.addUser({
       name,
@@ -68,6 +92,9 @@ routes.post('/auth/register', async (req: Request, res: Response) => {
       department,
       passwordHash
     });
+    
+    // Override local ID with Supabase Auth ID if available
+    addedUser.id = authUserId;
 
     // If role is employee, add automatically to the employees dataset with blank stats
     if (role === 'employee') {
