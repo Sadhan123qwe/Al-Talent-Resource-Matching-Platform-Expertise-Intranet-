@@ -16,7 +16,10 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.log('[Supabase Setup] Server-side Supabase client initialized with URL:', supabaseUrl);
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// Only initialize if keys are present to prevent "supabaseUrl is required" crash
+export const supabase = (supabaseUrl && supabaseAnonKey) 
+  ? createClient(supabaseUrl, supabaseAnonKey) 
+  : null as any;
 
 const DB_FILE = path.join(process.cwd(), 'server', 'db.json');
 
