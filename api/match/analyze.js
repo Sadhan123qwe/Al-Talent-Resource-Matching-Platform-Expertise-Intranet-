@@ -43,8 +43,7 @@ Respond ONLY with valid JSON in this exact format (no markdown, no explanation):
     const MODELS = [
       'gemini-2.0-flash',
       'gemini-2.0-flash-lite',
-      'gemini-1.5-flash',
-      'gemini-1.5-flash-8b'
+      'gemini-1.5-flash'
     ];
 
     let rawText = '';
