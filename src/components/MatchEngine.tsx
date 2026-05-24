@@ -45,7 +45,8 @@ export default function MatchEngine({
         body: JSON.stringify({
           projectTitle: projectSpecs?.title || "Fintech Payment Migration Gateway",
           projectDescription: projectSpecs?.description || "Migration process of legacy gateway services to structured secure cloud payments API.",
-          requiredSkills: projectSpecs?.skills || ["React", "Node.js", "AWS", "PostgreSQL", "Docker"]
+          requiredSkills: projectSpecs?.skills || ["React", "Node.js", "AWS", "PostgreSQL", "Docker"],
+          rawInput: (projectSpecs as any)?.rawInput || projectSpecs?.description || ""
         })
       });
 

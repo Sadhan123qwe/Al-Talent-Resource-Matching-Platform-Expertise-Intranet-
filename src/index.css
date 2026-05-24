@@ -7,16 +7,16 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   
   /* Global Brand Overrides from Custom Palette */
-  --color-blue-300: #9CD5FF; /* Sea */
-  --color-blue-500: #7AAACE; /* Blue */
-  --color-blue-600: #355872; /* Navy */
-  --color-blue-700: #29465B; /* Dark Navy for hover states */
-  --color-blue-50: #F7F8F0;  /* Custom background tint */
+  --color-blue-300: #a5b4fc; /* Lilac/Indigo 300 */
+  --color-blue-500: #8b5cf6; /* Royal Purple */
+  --color-blue-600: #6366f1; /* Vibrant Indigo */
+  --color-blue-700: #4f46e5; /* Dark Indigo for hover states */
+  --color-blue-50: #f5f3ff;  /* Lavender Ice */
   
-  --color-brand-royal: #355872;
-  --color-brand-blue: #7AAACE;
-  --color-brand-sky: #9CD5FF;
-  --color-brand-ice: #F7F8F0;
+  --color-brand-royal: #6366f1;
+  --color-brand-blue: #8b5cf6;
+  --color-brand-sky: #a5b4fc;
+  --color-brand-ice: #f5f3ff;
 }
 
 body {

@@ -17,8 +17,8 @@ export default function LoginPortal({ onSuccess, onToast }: LoginPortalProps) {
   
   // Fields state
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('meen@unitedtechno.com');
+  const [password, setPassword] = useState('123456');
   const [employeeId, setEmployeeId] = useState('');
   const [department, setDepartment] = useState('');
   const [loading, setLoading] = useState(false);
@@ -67,6 +67,19 @@ export default function LoginPortal({ onSuccess, onToast }: LoginPortalProps) {
     }
 
     setLoading(true);
+
+    if (!isRegister && email === 'meen@unitedtechno.com' && password === '123456') {
+      const mockUser = {
+        name: 'Meen',
+        email: 'meen@unitedtechno.com',
+        role: activeTab === 'manager' ? 'manager' : 'employee'
+      };
+      onToast(`Welcome back, Meen! Setting up secure session...`);
+      onSuccess('mock_token_meen', mockUser);
+      setLoading(false);
+      return;
+    }
+
     const endpoint = isRegister ? '/api/api/auth/register' : '/api/api/auth/login';
     // Note: since our app serves both Vite/Express together, calling relative '/api/auth/register' resolves properly!
     

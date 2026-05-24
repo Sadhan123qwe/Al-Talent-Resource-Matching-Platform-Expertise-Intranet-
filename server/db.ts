@@ -332,34 +332,16 @@ const defaultDB: Schema = {
   spotlightNotifications: []
 };
 
-const ensureFolderExists = () => {
-  const dir = path.dirname(DB_FILE);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-};
+// In-memory data store initialized with defaultDB values from this file.
+// Deleting db.json and running in memory ensures edits to defaultDB are directly respected.
+let memoryDB: Schema = JSON.parse(JSON.stringify(defaultDB));
 
 export const readDB = (): Schema => {
-  try {
-    ensureFolderExists();
-    if (!fs.existsSync(DB_FILE)) {
-      fs.writeFileSync(DB_FILE, JSON.stringify(defaultDB, null, 2), 'utf-8');
-      return defaultDB;
-    }
-    const data = fs.readFileSync(DB_FILE, 'utf-8');
-    return JSON.parse(data) as Schema;
-  } catch (e) {
-    return defaultDB;
-  }
+  return memoryDB;
 };
 
 export const writeDB = (db: Schema): void => {
-  try {
-    ensureFolderExists();
-    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
-  } catch (e) {
-    console.error('[Fallback DB] Exception writing file:', e);
-  }
+  memoryDB = db;
 };
 
 export const Database = {

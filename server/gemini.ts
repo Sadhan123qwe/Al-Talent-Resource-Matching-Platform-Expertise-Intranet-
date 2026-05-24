@@ -147,31 +147,35 @@ Respond in JSON with the exact schema:
  * Matchmaking Cosine Similarity ranking
  */
 export async function matchCandidates(
-  projectSpecs: { title: string; description: string; skills: string[] },
+  projectSpecs: { title: string; description: string; skills: string[]; rawInput?: string },
   employees: Employee[]
 ): Promise<MatchResult[]> {
   try {
     const ai = getGemini();
     const prompt = `You are a senior staffing matched ranker.
-Rank the following employees against the project specifications.
+Rank the following employees against the project specifications and raw client requirements.
+
+CURRENT SYSTEM TIME: ${new Date().toISOString()} (Use this for dynamic availability/timeline check)
+
+PROJECT ABSTRACT / CLIENT EMAIL BRIEF:
+"${projectSpecs.rawInput || projectSpecs.description}"
 
 PROJECT SPECS:
 Title: ${projectSpecs.title}
-Reqs: ${projectSpecs.description}
 Skills: ${projectSpecs.skills.join(', ')}
 
 EMPLOYEES:
 ${JSON.stringify(employees.map(e => ({ id: e.id, name: e.name, role: e.roleTitle, skills: e.skills, experience: e.yearsExp, availability: e.availability, bio: e.bio })), null, 2)}
 
 Return a cosine-similarity ranked list with scores between 40 and 99.
-Provide 2-sentence feedback showing why they match, what skills line up, and what is missing.
+You MUST provide a highly detailed, personalized 3-4 sentence feedback for each employee explaining EXACTLY how their skills, background, and bio align with the client email/project abstract, and why they fit or what gaps they have. Do not use generic template responses.
 Respond in JSON with the exact schema:
 [
   {
     "employeeId": "empId",
     "name": "Employee Name",
     "similarityScore": 91,
-    "reasoning": "Detailed rationale text...",
+    "reasoning": "Detailed, highly personalized rationale text explaining alignment with client request...",
     "directMatches": ["skill1", "skill2"],
     "gaps": ["missingSkill"],
     "rampTime": "Ready now | 1-2 weeks training"

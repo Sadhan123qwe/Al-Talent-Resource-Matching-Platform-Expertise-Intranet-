@@ -7,6 +7,7 @@ import {
   Users, 
   Sparkles, 
   BookOpen, 
+  Bot,
   BarChart3, 
   RefreshCw, 
   ShieldCheck, 
@@ -32,7 +33,6 @@ import TeamChemistry from './components/TeamChemistry';
 import TalentSpotlight from './components/TalentSpotlight';
 import EmployeeProfiles from './components/EmployeeProfiles';
 import BIReport from './components/BIReport';
-import SupabaseCabinet from './components/SupabaseCabinet';
 import ChatWidget from './components/ChatWidget';
 import AttachmentModal from './components/AttachmentModal';
 import { Employee, MatchResult } from './types';
@@ -64,6 +64,7 @@ export default function App() {
     tagsTech: string[];
     tagsExp: string[];
     tagsTime: string[];
+    rawInput?: string;
   } | null>(null);
 
   // Unified Chat State
@@ -161,7 +162,8 @@ export default function App() {
         skills: data.extracted.tagsTech,
         tagsTech: data.extracted.tagsTech,
         tagsExp: data.extracted.tagsExp,
-        tagsTime: data.extracted.tagsTime
+        tagsTime: data.extracted.tagsTime,
+        rawInput: chatInputText
       });
 
       if (activeTab === 'importer') {
@@ -277,7 +279,7 @@ export default function App() {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col font-sans selection:bg-brand-ice/50">
       
       {/* ----------------- Sticky Corporate Ribbon header ----------------- */}
-      <header className="sticky top-0 z-45 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-sm px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <header className="sticky top-0 z-45 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         
         {/* Brand details wrapper */}
         <div className="flex items-center justify-between">
@@ -293,18 +295,27 @@ export default function App() {
           </button>
         </div>
 
+
         {/* Clean Header (Tabs moved to sidebar) */}
-        <div className="flex items-center justify-end flex-1">
+        <div className="flex items-center justify-end gap-5">
+          {/* Notification Bell */}
+          <button onClick={() => setShowAuthModal(true)} className="relative text-slate-400 hover:text-slate-600 transition-colors p-1.5 cursor-pointer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-5.5 h-5.5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+            </svg>
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-brand-royal rounded-full"></span>
+          </button>
+
           {/* User Identity Cluster / Client Portal Sign-In triggers */}
-          <div className="flex items-center justify-between md:justify-end gap-3.5 border-t md:border-t-0 border-slate-100 pt-3 md:pt-0">
+          <div className="flex items-center gap-3">
             {token ? (
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 text-left select-none">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-royal text-white font-sans font-black text-xs shadow-sm uppercase">
+                <div className="flex items-center gap-2.5 text-left select-none border-l border-slate-100 pl-3">
+                  <div className="flex items-center justify-center w-8.5 h-8.5 rounded-full bg-brand-royal text-white font-sans font-black text-xs shadow-sm uppercase">
                     {user?.name?.split(' ').map((n: string) => n[0]).join('') || 'UT'}
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800 leading-none">{user?.name || 'Manager Node'}</span>
+                    <span className="text-xs font-bold text-slate-805 leading-none">{user?.name || 'Manager Node'}</span>
                     <span className="text-[9px] font-mono font-bold text-brand-blue uppercase tracking-widest mt-1 leading-none">
                       {user?.role === 'manager' ? 'PM Executive' : 'Staff Consultant'}
                     </span>
@@ -313,7 +324,7 @@ export default function App() {
                 
                 <button
                   onClick={handleDeauthorize}
-                  className="text-slate-400 hover:text-red-600 transition-colors cursor-pointer p-2 rounded-lg hover:bg-slate-100"
+                  className="text-slate-400 hover:text-red-650 transition-colors cursor-pointer p-2 rounded-lg hover:bg-slate-50"
                   title="Deauthorize Intranet Session"
                 >
                   <LogOut className="w-4 h-4" />
@@ -322,10 +333,9 @@ export default function App() {
             ) : (
               <button
                 onClick={() => setShowAuthModal(true)}
-                className="w-full md:w-auto bg-brand-royal hover:bg-brand-royal/90 text-white font-sans font-extrabold text-xs uppercase tracking-wider py-2 px-4.5 rounded-lg transition-all cursor-pointer shadow-md hover:shadow-lg flex items-center justify-center gap-1.5"
+                className="bg-brand-royal hover:bg-brand-royal/95 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer transition-all shadow-sm"
               >
-                <Lock className="w-3.5 h-3.5" />
-                Client Portal Authorization
+                Login
               </button>
             )}
           </div>
@@ -463,308 +473,263 @@ export default function App() {
         /* ================= PREMIUM BRANDING WEBSITE & LANDING PAGES ================= */
         <div className="flex-1 flex flex-col">
           
-          {/* Section 1: Hero */}
-          <section id="company-hero" className="relative py-20 px-6 overflow-hidden bg-gradient-to-b from-slate-50 via-brand-ice/20 to-white">
+          {/* Section 1: Hero - Designed to match CollabX Mockup */}
+          <section id="company-hero" className="relative py-12 lg:py-20 px-6 overflow-hidden bg-gradient-to-b from-[#FAF9FF] via-indigo-50/20 to-white">
             
             {/* Soft decorative background glow spheres */}
-            <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gradient-to-r from-brand-blue/10 to-brand-sky/15 rounded-full blur-[100px] pointer-events-none" />
+            <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gradient-to-r from-brand-royal/10 to-brand-sky/10 rounded-full blur-[120px] pointer-events-none" />
             
-            <div className="max-w-4xl mx-auto text-center relative z-10 flex flex-col items-center gap-6">
+            <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               
-              <div className="bg-blue-50 text-brand-royal text-[10px] font-mono font-extrabold px-3 py-1 rounded-full border border-blue-100 uppercase tracking-widest leading-none">
-                Supabase Real-Time Datapool Active
-              </div>
-
-              <motion.h1 
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-                className="font-display font-black text-4xl sm:text-5xl lg:text-6xl text-slate-900 tracking-tight leading-tight"
-              >
-                Elite Talent Deployment, <br />
-                <span className="text-brand-blue">
-                  United and Synced Instantly
-                </span>
-              </motion.h1>
-
-              <motion.p
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-                className="text-base sm:text-lg text-slate-600 font-sans max-w-2xl leading-relaxed"
-              >
-                We pool top-tier software engineers, cloud architects, and tech consultants into a single, high-fidelity database replica powered by Supabase. Connect your project requirements, verify matching structures, and build cohesive teams.
-              </motion.p>
-
-              {/* Action buttons */}
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.3 }}
-                className="flex flex-col sm:flex-row gap-4.5 mt-4"
-              >
-                <button
-                  onClick={sampleSpecsTrigger}
-                  className="bg-brand-royal hover:bg-brand-royal/90 text-white font-sans font-bold text-sm tracking-wide py-3 px-8 rounded-xl shadow-lg shadow-brand-royal/10 transition-all cursor-pointer transform active:translate-y-0.5 flex items-center justify-center gap-2"
-                >
-                  <Compass className="w-4 h-4" />
-                  Simulate Match Specifications
-                </button>
-                <a
-                  href="#talent-roster"
-                  className="bg-white border border-slate-200 text-slate-800 hover:text-brand-royal hover:border-brand-sky/30 font-sans font-bold text-sm py-3 px-8 rounded-xl shadow-sm transition-all text-center flex items-center justify-center gap-1.5"
-                >
-                  Browse Synced Roster ({totalEmployees} Experts)
-                  <ChevronDown className="w-4 h-4" />
-                </a>
-              </motion.div>
-            </div>
-          </section>
-
-          {/* Section 2: Unified Benefits Grid */}
-          <section className="py-16 px-6 bg-white border-y border-slate-100">
-            <div className="max-w-7xl mx-auto flex flex-col gap-10">
-              
-              <div className="text-center max-w-xl mx-auto flex flex-col gap-1.5">
-                <span className="text-[10px] font-mono font-bold text-brand-blue uppercase tracking-widest block">Corporate Capabilities</span>
-                <h2 className="font-display font-bold text-2xl sm:text-3xl text-slate-900 tracking-tight">
-                  Premium Resource Architecture
-                </h2>
-                <p className="text-xs text-slate-500 font-sans">
-                  Designed, validated, and deployed to replace complex matching cycles with unified data.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-                {/* Benefit 1 */}
-                <div className="p-6 rounded-2xl border border-slate-200 hover:border-brand-sky/30 bg-slate-50/50 hover:bg-white transition-all shadow-sm">
-                  <div className="w-10 h-10 rounded-xl bg-brand-royal/10 text-brand-royal flex items-center justify-center mb-4">
-                    <DBIcon className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-display font-black text-slate-900 text-base mb-1.5">Supabase Powered Sync</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed font-sans">
-                    All consultant files, certifications, availability logs, and github analytics are backed by our secure active Postgres instance with auto-refreshing real-time sockets.
-                  </p>
-                </div>
-
-                {/* Benefit 2 */}
-                <div className="p-6 rounded-2xl border border-slate-200 hover:border-brand-sky/30 bg-slate-50/50 hover:bg-white transition-all shadow-sm">
-                  <div className="w-10 h-10 rounded-xl bg-brand-royal/10 text-brand-royal flex items-center justify-center mb-4">
-                    <Brain className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-display font-black text-slate-900 text-base mb-1.5">Predictive Core Pairing</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed font-sans">
-                    Upload complex requirement guidelines or paste direct consultant briefs. Our vector alignment model matches experience, core languages, and availability matrixes with extreme precision.
-                  </p>
-                </div>
-
-                {/* Benefit 3 */}
-                <div className="p-6 rounded-2xl border border-slate-200 hover:border-brand-sky/30 bg-slate-50/50 hover:bg-white transition-all shadow-sm">
-                  <div className="w-10 h-10 rounded-xl bg-brand-royal/10 text-brand-royal flex items-center justify-center mb-4">
-                    <Users className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-display font-black text-slate-900 text-base mb-1.5">Dynamic Synergy Matrix</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed font-sans">
-                    Construct cohesive groups of consultants. Our platform tests personality tags, cross-functional history, and communication overlaps, warning executives of project bottlenecks early.
-                  </p>
-                </div>
-              </div>
-
-            </div>
-          </section>
-
-          {/* Section 3: Supabase Cloud Database Cabinet Module UI */}
-          <section id="supabase-core" className="py-16 px-6 bg-slate-50 border-b border-slate-200/90">
-            <div className="max-w-7xl mx-auto flex flex-col gap-6">
-              
-              <div className="text-left max-w-2xl">
-                <span className="text-[10px] font-mono font-bold text-emerald-600 uppercase tracking-widest block mb-1">Live Database Pipeline</span>
-                <h2 className="font-display font-black text-2xl sm:text-3xl text-slate-900 tracking-tight">
-                  PG State Engine Simulator (Connected to Supabase)
-                </h2>
-                <p className="text-xs text-slate-500 font-sans mt-0.5">
-                  Inspect PG schematics, explore live cache entries, or add custom test records directly to our synchronization layer.
-                </p>
-              </div>
-
-              <SupabaseCabinet 
-                token={token}
-                employees={employees}
-                onRefresh={fetchEmployeeData}
-                onToast={addToast}
-              />
-
-            </div>
-          </section>
-
-          {/* Section 4: Searchable Public Talent Directory */}
-          <section id="talent-roster" className="py-20 px-6 bg-white">
-            <div className="max-w-7xl mx-auto flex flex-col gap-10">
-              
-              {/* Header block */}
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-150">
-                <div className="text-left max-w-xl">
-                  <span className="text-[10px] font-mono font-bold text-brand-royal uppercase tracking-widest block mb-1">Corporate Directory</span>
-                  <h2 className="font-display font-black text-3xl text-slate-900 tracking-tight">
-                    Active Synced Consultants
-                  </h2>
-                  <p className="text-xs text-slate-500 font-sans mt-0.5">
-                    We sync over {totalEmployees} fully-profiled resources. Check individual utilization rates, tech stacks, and locations directly below.
-                  </p>
-                </div>
-
-                {/* Micro Stats Counter Cards */}
-                <div className="flex gap-4 self-start md:self-auto text-left">
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 leading-none shadow-sm">
-                    <span className="block text-[8px] uppercase tracking-wider text-slate-400 font-mono mb-1">Synced Pool Size</span>
-                    <span className="text-lg font-mono font-black text-brand-royal">{totalEmployees} Active Nodes</span>
-                  </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 leading-none shadow-sm">
-                    <span className="block text-[8px] uppercase tracking-wider text-slate-400 font-mono mb-1">Immediate Availability</span>
-                    <span className="text-lg font-mono font-black text-emerald-600">{availableBenchCount} Free Bench</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Advanced Search & Filtering Controls */}
-              <div className="flex flex-col md:flex-row items-center gap-4 text-left">
+              {/* Left Column: Hero Text */}
+              <div className="lg:col-span-7 flex flex-col items-start text-left gap-6">
                 
-                {/* Search field */}
-                <div className="relative w-full md:flex-1">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search over 30+ synced experts by name, role title, or technology stack skills (e.g. React)..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold placeholder-slate-405 outline-none focus:bg-white focus:ring-4 focus:ring-brand-sky/10 focus:border-brand-royal transition-all"
-                  />
+                <div className="bg-brand-ice border border-brand-sky/20 text-brand-royal text-[10px] font-mono font-extrabold px-3.5 py-1 rounded-full uppercase tracking-widest leading-none flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-brand-blue animate-pulse" /> AI-Powered Talent Discovery
                 </div>
 
-                {/* Dept Dropdown */}
-                <div className="flex flex-wrap gap-1.5 self-start md:self-auto">
-                  {['All', 'Engineering', 'Platform', 'Data & Analytics', 'Operations'].map((dept) => (
-                    <button
-                      key={dept}
-                      onClick={() => setDepartmentFilter(dept)}
-                      className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap
-                        ${departmentFilter === dept 
-                          ? 'bg-brand-royal text-white shadow-sm font-bold' 
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}`}
-                    >
-                      {dept}
-                    </button>
-                  ))}
-                </div>
+                <motion.h1 
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.1 }}
+                  className="font-display font-black text-4xl sm:text-5xl lg:text-[54px] text-slate-900 tracking-tight leading-[1.1] md:space-y-2"
+                >
+                  Find the <span className="bg-gradient-to-r from-brand-royal to-brand-blue bg-clip-text text-transparent">Right Talent</span>.<br />
+                  Build the <span className="bg-gradient-to-r from-brand-blue to-brand-royal bg-clip-text text-transparent">Right Future</span>.
+                </motion.h1>
 
-              </div>
+                <div className="w-16 h-1.5 bg-gradient-to-r from-brand-royal to-brand-blue rounded-full"></div>
 
-              {/* Roster profiles list card grid */}
-              {loading ? (
-                <div className="py-20 flex flex-col items-center justify-center gap-3">
-                  <RefreshCw className="w-8 h-8 text-brand-royal animate-spin" />
-                  <span className="text-xs text-slate-500 font-mono">Synchronizing PG replica indices...</span>
-                </div>
-              ) : filteredEmployees.length === 0 ? (
-                <div className="py-16 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50">
-                  <p className="text-sm font-semibold text-slate-500">No active synced profiles matched your query parameters.</p>
-                  <button
-                    onClick={() => { setSearchQuery(''); setDepartmentFilter('All'); }}
-                    className="text-xs text-brand-royal font-bold mt-2 hover:underline cursor-pointer"
-                  >
-                    Clear Search Queries
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                  {filteredEmployees.map((emp) => (
-                    <div 
-                      key={emp.id}
-                      onClick={() => setSelectedProfile(emp)}
-                      className="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:border-brand-sky/30 transition-all duration-300 text-left flex flex-col cursor-pointer relative overflow-hidden"
-                    >
-                      {/* Active green sync bar */}
-                      <span className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-royal to-brand-blue opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                <motion.p
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.2 }}
+                  className="text-base text-slate-650 font-sans max-w-xl leading-relaxed"
+                >
+                  CollabX is an AI-driven platform that connects you with the best internal talent based on skills, experience, availability, and project needs.
+                </motion.p>
 
-                      <div className="flex items-center justify-between mb-3 leading-none">
-                        <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-widest">{emp.department}</span>
-                        <span className={`w-2 h-2 rounded-full ${emp.utilization >= 85 ? 'bg-red-500' : emp.utilization >= 50 ? 'bg-brand-blue' : 'bg-emerald-500'}`} />
-                      </div>
-
-                      <h3 className="font-display font-bold text-slate-900 text-base py-0.5 truncate group-hover:text-brand-royal transition-colors">
-                        {emp.name}
-                      </h3>
-                      
-                      <span className="text-xs font-semibold text-slate-500 font-mono truncate h-5 block leading-relaxed">
-                        {emp.roleTitle}
-                      </span>
-
-                      <div className="flex gap-2 text-xs mt-3 flex-wrap">
-                        <span className="bg-slate-50 border border-slate-150 py-0.5 px-2 rounded font-medium text-slate-600 font-mono text-[10px]">
-                          {emp.yearsExp} Yrs Exp
-                        </span>
-                        <span className="bg-slate-50 border border-slate-150 py-0.5 px-2 rounded font-medium text-slate-600 font-mono text-[10px]">
-                          {emp.location}
-                        </span>
-                      </div>
-
-                      {/* Display a maximum of 3 core skills inside cards to avoid clutter */}
-                      <div className="flex flex-wrap gap-1 mt-4">
-                        {emp.skills.slice(0, 3).map((skill, si) => (
-                          <span key={si} className="bg-brand-ice/30 border border-brand-sky/15 text-brand-royal text-[9.5px] font-bold py-0.2 px-1.5 rounded-md leading-relaxed whitespace-nowrap">
-                            {skill}
-                          </span>
-                        ))}
-                        {emp.skills.length > 3 && (
-                          <span className="text-[9.5px] font-mono text-slate-400 py-0.2 px-1 leading-relaxed">
-                            +{emp.skills.length - 3} more
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Profile Card Footer Trigger */}
-                      <div className="mt-5 border-t border-slate-100 pt-3 flex items-center justify-between text-[11px] font-bold text-brand-royal group-hover:text-brand-blue transition-colors">
-                        <span>Inspect Credentials</span>
-                        <ChevronRight className="w-3.5 h-3.5 transform group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-
+                {/* 3 Bullet Features */}
+                <div className="flex flex-col gap-3.5 mt-2">
+                  <div className="flex items-start gap-3">
+                    <div className="w-5.5 h-5.5 rounded-full bg-brand-ice text-brand-royal flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="w-3 h-3"><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
                     </div>
-                  ))}
+                    <div className="flex flex-col">
+                      <span className="text-sm font-extrabold text-slate-800 leading-none">AI-Powered Matching</span>
+                      <span className="text-[11px] text-slate-500 mt-1 leading-normal font-medium">Smart matches using semantic search & machine learning</span>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-5.5 h-5.5 rounded-full bg-brand-ice text-brand-royal flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="w-3 h-3"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.109A2.25 2.25 0 0112.75 21.5h-1.5a2.25 2.25 0 01-2.25-2.263V19.13m9-3.07a9.382 9.382 0 00-2.625.372 9.337 9.337 0 01-4.121-.952 4.125 4.125 0 017.533-2.493M12.75 8.25a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" /></svg>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-extrabold text-slate-800 leading-none">Expert Discovery</span>
+                      <span className="text-[11px] text-slate-500 mt-1 leading-normal font-medium">Discover hidden experts across your organization in seconds</span>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-5.5 h-5.5 rounded-full bg-brand-ice text-brand-royal flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="w-3 h-3"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" /></svg>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-extrabold text-slate-800 leading-none">Better Project Outcomes</span>
+                      <span className="text-[11px] text-slate-500 mt-1 leading-normal font-medium">Right people, right skills, right time for successful delivery</span>
+                    </div>
+                  </div>
                 </div>
-              )}
 
-              {/* Public match specs callout block */}
-              <div className="bg-gradient-to-r from-slate-900 to-slate-950 rounded-2xl p-8 text-white text-left flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden mt-6">
-                <div className="absolute inset-0 bg-gradient-to-tr from-brand-royal/10 via-transparent to-brand-sky/10 pointer-events-none" />
-                <div className="relative z-10 max-w-2xl">
-                  <h3 className="font-display font-black text-2xl tracking-tight text-white mb-2">
-                    Connect Project Parameters with Postgres Real-Time Sync
-                  </h3>
-                  <p className="text-xs text-slate-400 font-sans leading-relaxed">
-                    Client executives and project managers can analyze complex specification documents, test team bottlenecks, check synergy analytics, and dispatch secure BI logs instantly. Start with a simulation now or request portal authorization.
-                  </p>
-                </div>
-                <div className="relative z-10 flex flex-col sm:flex-row gap-3 md:-translate-y-0.5">
-                  <button
-                    onClick={sampleSpecsTrigger}
-                    className="bg-brand-blue hover:bg-brand-blue/90 text-white font-sans font-bold text-xs uppercase tracking-wider py-3 px-6 rounded-xl transition-all cursor-pointer shadow-md text-center"
-                  >
-                    Parse Mock Proposal Specs
-                  </button>
+                {/* Primary CTA Button */}
+                <motion.div
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.3 }}
+                  className="mt-6 w-full sm:w-auto"
+                >
                   <button
                     onClick={() => setShowAuthModal(true)}
-                    className="bg-white hover:bg-slate-150 text-slate-900 font-sans font-extrabold text-xs uppercase tracking-wider py-3 px-6 rounded-xl transition-all cursor-pointer text-center"
+                    className="bg-brand-royal hover:bg-brand-royal/95 text-white font-sans font-bold text-xs uppercase tracking-wider py-3.5 px-10 rounded-xl shadow-lg shadow-brand-royal/10 transition-all cursor-pointer transform active:translate-y-0.5 flex items-center justify-center gap-2"
                   >
-                    Secure Executive Auth
+                    Login to CollabX Platform
                   </button>
-                </div>
+                </motion.div>
               </div>
 
+              {/* Right Column: Widgets Collage from the CollabX mockup */}
+              <div className="lg:col-span-5 relative flex flex-col gap-6 lg:min-h-[500px] justify-center items-center py-6">
+                
+                {/* Search Bar widget */}
+                <div className="bg-white border border-slate-100/80 rounded-2xl p-4.5 shadow-md w-full max-w-sm self-start relative z-20 hover:-translate-y-1 transition-transform duration-300">
+                  <h4 className="text-[11px] font-bold text-slate-500 mb-2.5 text-left">What are you looking for?</h4>
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input 
+                        type="text" 
+                        readOnly 
+                        value="Power BI + Python + Retail domain expert" 
+                        className="w-full bg-slate-50 border border-slate-150 rounded-lg pl-9 pr-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none"
+                      />
+                    </div>
+                    <button onClick={() => setShowAuthModal(true)} className="bg-brand-royal hover:bg-brand-royal/95 text-white text-xs font-bold px-4 py-2 rounded-lg transition-all cursor-pointer">
+                      Search
+                    </button>
+                  </div>
+                </div>
+
+                {/* AI Assistant robot widget */}
+                <div className="bg-white border border-slate-100/80 rounded-2xl p-3.5 shadow-md w-full max-w-xs absolute top-0.5 right-0.5 z-10 hover:-translate-y-1 transition-transform duration-300 hidden sm:flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-brand-ice text-brand-royal flex items-center justify-center shrink-0">
+                    <Bot className="w-5 h-5" />
+                  </div>
+                  <div className="flex flex-col text-left">
+                    <h5 className="text-xs font-bold text-slate-800 leading-none">AI Assistant</h5>
+                    <p className="text-[10px] text-slate-450 mt-1 leading-tight font-medium">Finding the best matches for you...</p>
+                    <div className="w-16 h-1 mt-1.5 bg-gradient-to-r from-brand-royal/30 via-brand-blue/30 to-transparent rounded-full"></div>
+                  </div>
+                </div>
+
+                {/* Top Matches & Match Insights overlay grid */}
+                <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-5 relative z-10 items-stretch mt-4">
+                  
+                  {/* Top Matches widget card */}
+                  <div className="bg-white border border-slate-100/80 rounded-2xl p-4.5 shadow-lg md:col-span-8 flex flex-col text-left hover:-translate-y-1 transition-transform duration-300">
+                    <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3.5 border-b border-slate-50 pb-2">Top Matches</h4>
+                    <div className="flex flex-col gap-3">
+                      {/* Match 1 */}
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7.5 h-7.5 rounded-full bg-brand-ice text-brand-royal font-black text-xs flex items-center justify-center">AM</div>
+                          <div className="flex flex-col">
+                            <span className="text-xs font-bold text-slate-850 leading-none">Arjun Mehta</span>
+                            <span className="text-[9px] text-slate-400 mt-1 font-semibold">Senior Data Analyst</span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-xs font-bold text-emerald-600">95%</span>
+                          <span className="block text-[8px] text-slate-400 font-semibold font-mono">Available in 2w</span>
+                        </div>
+                      </div>
+                      {/* Match 2 */}
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7.5 h-7.5 rounded-full bg-brand-ice text-brand-royal font-black text-xs flex items-center justify-center">SI</div>
+                          <div className="flex flex-col">
+                            <span className="text-xs font-bold text-slate-850 leading-none">Sneha Iyer</span>
+                            <span className="text-[9px] text-slate-400 mt-1 font-semibold">BI Developer</span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-xs font-bold text-emerald-600">89%</span>
+                          <span className="block text-[8px] text-emerald-600 font-semibold font-mono">Available now</span>
+                        </div>
+                      </div>
+                      {/* Match 3 */}
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7.5 h-7.5 rounded-full bg-brand-ice text-brand-royal font-black text-xs flex items-center justify-center">RS</div>
+                          <div className="flex flex-col">
+                            <span className="text-xs font-bold text-slate-850 leading-none">Rohit Sharma</span>
+                            <span className="text-[9px] text-slate-400 mt-1 font-semibold">Data Engineer</span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-xs font-bold text-brand-royal">82%</span>
+                          <span className="block text-[8px] text-slate-400 font-semibold font-mono">Available in 1w</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <button onClick={() => setShowAuthModal(true)} className="text-[10px] font-bold text-brand-royal hover:underline mt-4 text-center cursor-pointer">
+                      View all matched experts &rarr;
+                    </button>
+                  </div>
+
+                  {/* Match Insights widget card */}
+                  <div className="bg-white border border-slate-100/80 rounded-2xl p-4 shadow-lg md:col-span-4 flex flex-col items-center justify-center text-center hover:-translate-y-1 transition-transform duration-300">
+                    <h4 className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-2">Match Insights</h4>
+                    
+                    {/* Radial progress circle */}
+                    <div className="relative w-14 h-14 flex items-center justify-center mb-2">
+                      <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                        <path className="text-slate-100" strokeWidth="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path className="text-brand-royal" strokeDasharray="87, 100" strokeWidth="3" strokeLinecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                      </svg>
+                      <div className="absolute text-center">
+                        <span className="text-sm font-black text-slate-800 tracking-tight leading-none">87%</span>
+                      </div>
+                    </div>
+
+                    <span className="text-[9px] font-bold text-slate-500 block mb-2 leading-none">Overall Match</span>
+
+                    {/* Simple checklist metrics */}
+                    <div className="w-full flex flex-col gap-1 text-left">
+                      <div className="flex flex-col">
+                        <span className="text-[7.5px] font-semibold text-slate-400">Skills Match</span>
+                        <div className="h-0.75 bg-slate-100 rounded-full overflow-hidden mt-0.5">
+                          <div className="h-full bg-brand-royal rounded-full" style={{ width: '90%' }}></div>
+                        </div>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-[7.5px] font-semibold text-slate-400">Experience Match</span>
+                        <div className="h-0.75 bg-slate-100 rounded-full overflow-hidden mt-0.5">
+                          <div className="h-full bg-brand-royal rounded-full" style={{ width: '85%' }}></div>
+                        </div>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-[7.5px] font-semibold text-slate-400">Availability Match</span>
+                        <div className="h-0.75 bg-slate-100 rounded-full overflow-hidden mt-0.5">
+                          <div className="h-full bg-brand-royal rounded-full" style={{ width: '80%' }}></div>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              {/* Centered Login Card - Right in the center of the website landing page layout */}
+              <div className="col-span-12 flex justify-center mt-6">
+                <div className="bg-white/90 backdrop-blur-md border border-brand-sky/20 rounded-2xl p-6.5 shadow-[0_15px_35px_rgba(0,0,0,0.08)] flex flex-col items-center text-center max-w-lg w-full relative overflow-hidden group hover:shadow-xl transition-shadow duration-300">
+                  {/* Decorative gradient glow */}
+                  <div className="absolute -inset-10 bg-gradient-to-r from-brand-royal/5 to-brand-blue/5 rounded-full blur-2xl opacity-60 group-hover:scale-105 transition-transform duration-500"></div>
+                  <div className="relative z-10 flex flex-col items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-brand-royal/10 text-brand-royal flex items-center justify-center shadow-sm">
+                      <Lock className="w-5.5 h-5.5" />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <h3 className="font-display font-black text-lg text-slate-900 leading-tight">Secure Staffing Portal Access</h3>
+                      <p className="text-xs text-slate-455 max-w-sm">Sign in to search our database of active consultants, review detailed AI matching logic, and export reports.</p>
+                    </div>
+                    <button
+                      onClick={() => setShowAuthModal(true)}
+                      className="mt-2 bg-gradient-to-r from-brand-royal to-brand-blue hover:from-brand-royal/95 hover:to-brand-blue/95 text-white font-sans font-bold text-xs uppercase tracking-wider py-3.5 px-10 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer transform active:translate-y-0.5 flex items-center justify-center gap-2"
+                    >
+                      Login to CollabX Platform
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
 
-        </div>
-      )}
+            {/* Logo Cloud Section matching screenshot */}
+            <div className="mt-8 border-t border-slate-100 pt-8 pb-12 text-center max-w-7xl mx-auto w-full">
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-6">Trusted by teams to build better, together.</p>
+              <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-6 opacity-60">
+                <span className="text-base font-display font-black text-slate-800 tracking-tight">TechNova</span>
+                <span className="text-base font-display font-black text-slate-800 tracking-tight">InnoSolv</span>
+                <span className="text-base font-display font-black text-slate-800 tracking-tight">DataNest</span>
+                <span className="text-base font-display font-black text-slate-800 tracking-tight">Cloudify</span>
+                <span className="text-base font-display font-black text-slate-800 tracking-tight">Synexis</span>
+              </div>
+            </div>
+
+          </div>
+        )}
 
       {/* ----------------- Corporate page Footer ----------------- */}
       <footer className="py-8 border-t border-slate-200 bg-white flex flex-col sm:flex-row items-center justify-between px-8 text-xs font-mono font-bold text-slate-400 gap-4 mt-auto">

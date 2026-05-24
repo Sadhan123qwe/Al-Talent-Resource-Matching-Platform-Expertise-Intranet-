@@ -328,7 +328,7 @@ routes.post('/match/analyze', authMiddleware, async (req: Request, res: Response
 
 routes.post('/match/evaluate', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const { projectTitle, projectDescription, requiredSkills } = req.body;
+    const { projectTitle, projectDescription, requiredSkills, rawInput } = req.body;
 
     if (!projectDescription) {
       return res.status(400).json({ error: 'Project requirements or description required for match evaluation' });
@@ -339,7 +339,8 @@ routes.post('/match/evaluate', authMiddleware, async (req: Request, res: Respons
       {
         title: projectTitle || "Custom Search Project",
         description: projectDescription,
-        skills: requiredSkills || []
+        skills: requiredSkills || [],
+        rawInput: rawInput || projectDescription
       },
       employees
     );
