@@ -81,20 +81,7 @@ export default function TeamChemistry({ token, onToast, employees, projectSpecs,
   return (
     <div className="flex flex-col gap-6">
       
-      {/* Intro info card info */}
-      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-5 shadow-sm">
-        <div className="flex items-start gap-4">
-          <div className="flex items-center justify-center w-10 h-10 bg-blue-600 text-white rounded-lg shrink-0 shadow-md">
-            <Users className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="font-sans font-bold text-slate-800 text-sm">Predictive Cohesion Analyzer</h3>
-            <p className="text-xs text-slate-500 leading-normal mt-1">
-              Select 2 to 4 candidates from the talent pool. UTE Intelligence analyzes historical project streams, overlapping communication nodes, and complementary personality tags to score team synergy as a unit.
-            </p>
-          </div>
-        </div>
-      </div>
+
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         

@@ -101,23 +101,7 @@ export default function MatchEngine({
   return (
     <div className="flex flex-col gap-6">
       
-      {/* Dimension markers */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-brand-royal" />
-          <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider">
-            1,536-Dimensional Cosine Similarity Matrix Search
-          </span>
-        </div>
-        <button 
-          onClick={fetchMatches}
-          disabled={loading}
-          className="flex items-center gap-1.5 text-xs text-brand-royal hover:text-brand-blue font-bold bg-brand-ice/30 hover:bg-brand-ice/50 rounded-lg px-3 py-1.5 border border-brand-sky/25 transition-colors cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Recalculate Scores
-        </button>
-      </div>
+
 
       {loading ? (
         <div className="flex flex-col items-center justify-center p-12 bg-white border border-slate-150 rounded-xl min-h-[300px]">

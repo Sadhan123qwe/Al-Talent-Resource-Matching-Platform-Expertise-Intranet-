@@ -27,7 +27,6 @@ import {
 } from 'lucide-react';
 import BrandLogo from './components/BrandLogo';
 import LoginPortal from './components/LoginPortal';
-import RequirementsImporter from './components/RequirementsImporter';
 import MatchEngine from './components/MatchEngine';
 import TeamChemistry from './components/TeamChemistry';
 import TalentSpotlight from './components/TalentSpotlight';
@@ -35,6 +34,7 @@ import EmployeeProfiles from './components/EmployeeProfiles';
 import BIReport from './components/BIReport';
 import SupabaseCabinet from './components/SupabaseCabinet';
 import ChatWidget from './components/ChatWidget';
+import AttachmentModal from './components/AttachmentModal';
 import { Employee, MatchResult } from './types';
 
 export default function App() {
@@ -114,6 +114,60 @@ export default function App() {
       addChatMessage('system', `API issue: ${err.message || 'Gemini server offline'}`);
     } finally {
       setChatLoading(false);
+    }
+  };
+
+  // Requirements Analyzer
+  const [analyzing, setAnalyzing] = useState(false);
+  const [isAttachmentModalOpen, setIsAttachmentModalOpen] = useState(false);
+
+  const triggerRequirementsAnalysis = async () => {
+    if (!chatInputText.trim()) {
+      addToast('Please type a requirement brief or attach a document to analyze');
+      return;
+    }
+
+    setAnalyzing(true);
+    addChatMessage('user', chatInputText);
+    
+    try {
+      const res = await fetch('/api/match/analyze', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          content: chatInputText,
+          isEmail: chatInputText.length > 30 && chatInputText.includes('@')
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Vector parsing failed');
+
+      addChatMessage('assistant', `✅ **Vector Extraction Complete** for "${data.extracted.extractedTitle}":\n\n- **Objective**: ${data.extracted.summary}\n- **Skills**: ${data.extracted.tagsTech.join(', ')}\n- **Timeline**: ${data.extracted.tagsTime.join(', ')}`);
+      addToast('✓ Multi-dimension requirements analyzed successfully!');
+
+      setProjectSpecs({
+        title: data.extracted.extractedTitle,
+        description: data.extracted.summary,
+        skills: data.extracted.tagsTech,
+        tagsTech: data.extracted.tagsTech,
+        tagsExp: data.extracted.tagsExp,
+        tagsTime: data.extracted.tagsTime
+      });
+
+      if (activeTab === 'importer') {
+        setActiveTab('match');
+      }
+
+    } catch (e: any) {
+      addToast(`⚠ Verification anomaly during parse: ${e.message}`);
+      addChatMessage('system', `Analysis failed: ${e.message}`);
+    } finally {
+      setAnalyzing(false);
+      setChatInputText('');
     }
   };
 
@@ -214,7 +268,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col font-sans selection:bg-brand-ice/50 select-none">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col font-sans selection:bg-brand-ice/50">
       
       {/* ----------------- Sticky Corporate Ribbon header ----------------- */}
       <header className="sticky top-0 z-45 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-sm px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -276,39 +330,40 @@ export default function App() {
       
       {token ? (
         /* ================= AUTHENTICATED PROJECT WORKSPACE ================= */
-        <main className="flex-1 p-4 md:p-6 w-full mx-auto flex flex-col">
+        <main className="flex-1 p-4 md:p-6 w-full mx-auto flex flex-col relative">
+          
+          <AttachmentModal 
+            isOpen={isAttachmentModalOpen} 
+            onClose={() => setIsAttachmentModalOpen(false)}
+            onToast={addToast}
+            onConfirm={(content, filename) => {
+              setChatInputText(prev => prev + (prev ? '\n\n' : '') + content);
+              if (filename) addToast(`✓ Document attached: ${filename}`);
+              else addToast('✓ Email text attached successfully');
+            }}
+          />
+
           {!projectSpecs ? (
             // CENTRIC INITIAL LAYOUT
-            <div className="flex flex-col gap-8 max-w-4xl mx-auto w-full mt-6 flex-1">
-              <div className="text-center">
-                <h2 className="text-2xl font-bold text-slate-800 font-display">Intelligence Interface</h2>
-                <p className="text-slate-500 text-sm mt-2">Upload project requirements or converse below to extract actionable specifications.</p>
+            <div className="flex flex-col gap-6 max-w-4xl mx-auto w-full mt-6 flex-1">
+              <div className="text-center mb-4">
+                <h2 className="text-3xl font-black text-slate-800 font-display tracking-tight">Intelligence Interface</h2>
+                <p className="text-slate-500 text-base mt-2">Chat with UTE Intelligence to extract actionable project specifications.</p>
               </div>
-              <RequirementsImporter 
-                token={token}
-                metrics={{ totalEmployees, availableBenchCount, monthlyBenchEstimateCost }}
-                onAnalysisResult={(specs) => {
-                  setProjectSpecs(specs);
-                  addToast(`✓ Specs mapped: "${specs.title}". Match algorithms enabled!`);
-                  if (activeTab === 'importer') setActiveTab('match');
-                }}
-                onNavigate={(t) => setActiveTab(t)}
-                onToast={addToast}
-                chatInputText={chatInputText}
-                addChatMessage={addChatMessage}
-              />
               <ChatWidget 
                 messages={chatMessages}
                 inputText={chatInputText}
                 setInputText={setChatInputText}
                 onSend={handleChatSend}
-                loading={chatLoading}
-                className="w-full"
+                onAnalyze={triggerRequirementsAnalysis}
+                onOpenAttachment={() => setIsAttachmentModalOpen(true)}
+                loading={chatLoading || analyzing}
+                className="w-full flex-1 min-h-[500px]"
               />
             </div>
           ) : (
             // LEFT/RIGHT SPLIT LAYOUT
-            <div className="flex flex-col lg:flex-row gap-6 h-[85vh] w-full">
+            <div className="flex flex-col lg:flex-row gap-6 h-auto lg:h-[85vh] w-full">
               
               {/* LEFT SIDEBAR: Persistent Tab Container */}
               <div className="flex-1 flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-w-[60%]">
@@ -387,7 +442,9 @@ export default function App() {
                   inputText={chatInputText}
                   setInputText={setChatInputText}
                   onSend={handleChatSend}
-                  loading={chatLoading}
+                  onAnalyze={triggerRequirementsAnalysis}
+                  onOpenAttachment={() => setIsAttachmentModalOpen(true)}
+                  loading={chatLoading || analyzing}
                   className="flex-1 min-h-[300px]"
                 />
 
