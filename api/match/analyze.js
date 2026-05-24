@@ -32,28 +32,21 @@ Respond ONLY with valid JSON in this exact format (no markdown, no explanation):
   "tagsTime": ["Q3 2026", "6 months"]
 }`;
 
-    const models = [
-      {
-        name: 'gemini-2.0-flash',
-        url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`
-      },
-      {
-        name: 'gemini-1.5-flash',
-        url: `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
-      },
-      {
-        name: 'gemini-1.0-pro',
-        url: `https://generativelanguage.googleapis.com/v1/models/gemini-1.0-pro:generateContent?key=${GEMINI_API_KEY}`
-      }
+    const MODELS = [
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-lite',
+      'gemini-1.5-flash',
+      'gemini-1.5-flash-8b'
     ];
 
     let rawText = '';
     let success = false;
     let lastError = 'No models configured';
 
-    for (const model of models) {
+    for (const model of MODELS) {
       try {
-        const geminiRes = await fetch(model.url, {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+        const geminiRes = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
