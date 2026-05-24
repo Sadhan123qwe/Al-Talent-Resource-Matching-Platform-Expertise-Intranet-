@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { User, KeyRound, Mail, IdCard, Building, Eye, EyeOff, ClipboardList, Briefcase, Activity } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import NetworkCanvas from './NetworkCanvas';
+import { supabase } from '../lib/supabaseClient';
 
 interface LoginPortalProps {
   onSuccess: (token: string, user: any) => void;
@@ -70,48 +71,43 @@ export default function LoginPortal({ onSuccess, onToast }: LoginPortalProps) {
     // Note: since our app serves both Vite/Express together, calling relative '/api/auth/register' resolves properly!
     
     try {
-      const response = await fetch(isRegister ? '/api/auth/register' : '/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: isRegister ? name : undefined,
-          email,
-          password,
-          role: activeTab,
-          employeeId: activeTab === 'employee' ? employeeId : undefined,
-          department: activeTab === 'manager' ? department : undefined
-        })
-      });
+      if (isRegister) {
+        // APPROACH A: Direct Supabase Registration
+        const { data, error } = await supabase.auth.signUp({
+          email: email,
+          password: password,
+          options: {
+            data: {
+              name: name,
+              role: activeTab,
+              employeeId: activeTab === 'employee' ? employeeId : undefined,
+              department: activeTab === 'manager' ? department : undefined
+            }
+          }
+        });
 
-      const text = await response.text();
-      let data: any = {};
+        if (error) throw error;
+        
+        const metadata = data.user?.user_metadata || {};
+        onToast(`Welcome, ${metadata.name || 'User'}! Registration successful.`);
+        onSuccess(data.session?.access_token || 'supabase_token', metadata);
 
-      try {
-        if (text) {
-          data = JSON.parse(text);
-        }
-      } catch (err) {
-        console.error('Failed to parse JSON response:', text);
-        if (!response.ok) {
-          throw new Error(`Server Error (${response.status}): The server returned an invalid response.`);
-        }
-        throw new Error('Invalid JSON response from server');
+      } else {
+        // Direct Supabase Login
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email,
+          password: password,
+        });
+
+        if (error) throw error;
+        
+        const metadata = data.user?.user_metadata || {};
+        onToast(`Welcome back, ${metadata.name || 'User'}! Setting up secure session...`);
+        onSuccess(data.session?.access_token || 'supabase_token', metadata);
       }
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || 'Server authorization failed');
-      }
-
-      // Check if Supabase auth returned an error object inside the data
-      if (data.error && typeof data.error === 'object') {
-        throw new Error(data.error.message || 'Supabase authentication failed');
-      }
-
-      onToast(`Welcome, ${data.user?.name || 'User'}! Setting up secure session...`);
-      onSuccess(data.token, data.user);
 
     } catch (err: any) {
-      triggerShake('all', err.message || 'API Connection timed out');
+      triggerShake('all', err.message || 'Authentication failed');
     } finally {
       setLoading(false);
     }
