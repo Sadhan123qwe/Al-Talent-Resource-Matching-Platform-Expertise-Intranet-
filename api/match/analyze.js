@@ -3,17 +3,25 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+  
+  // DEBUG: log what key we have
+  console.log('KEY EXISTS:', !!GEMINI_API_KEY);
+  console.log('KEY PREFIX:', GEMINI_API_KEY?.substring(0, 8));
+  console.log('ALL ENV KEYS:', Object.keys(process.env).filter(k => k.includes('GEMINI')));
+
+  if (!GEMINI_API_KEY) {
+    return res.status(500).json({ 
+      error: 'GEMINI_API_KEY is not set in environment variables',
+      availableKeys: Object.keys(process.env).filter(k => k.includes('GEMINI'))
+    });
+  }
+
   try {
     const { content, isEmail } = req.body;
 
     if (!content) {
       return res.status(400).json({ error: 'content field is required' });
-    }
-
-    const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
-
-    if (!GEMINI_API_KEY) {
-      return res.status(500).json({ error: 'GEMINI_API_KEY not configured in Vercel environment variables' });
     }
 
     const prompt = `You are a staffing intelligence engine. Analyze the following ${isEmail ? 'email/job requirement' : 'project requirement'} and extract structured data.
