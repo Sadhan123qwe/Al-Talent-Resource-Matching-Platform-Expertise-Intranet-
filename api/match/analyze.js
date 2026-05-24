@@ -32,25 +32,55 @@ Respond ONLY with valid JSON in this exact format (no markdown, no explanation):
   "tagsTime": ["Q3 2026", "6 months"]
 }`;
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
+    const models = [
       {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.3 }
-        })
+        name: 'gemini-2.0-flash',
+        url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`
+      },
+      {
+        name: 'gemini-1.5-flash',
+        url: `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
+      },
+      {
+        name: 'gemini-1.0-pro',
+        url: `https://generativelanguage.googleapis.com/v1/models/gemini-1.0-pro:generateContent?key=${GEMINI_API_KEY}`
       }
-    );
+    ];
 
-    const geminiData = await geminiRes.json();
+    let rawText = '';
+    let success = false;
+    let lastError = 'No models configured';
 
-    if (!geminiRes.ok) {
-      return res.status(500).json({ error: geminiData?.error?.message || 'Gemini API error' });
+    for (const model of models) {
+      try {
+        const geminiRes = await fetch(model.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.3 }
+          })
+        });
+
+        const geminiData = await geminiRes.json();
+
+        if (geminiRes.ok) {
+          rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (rawText) {
+            success = true;
+            break;
+          }
+        } else {
+          lastError = geminiData?.error?.message || `API status code ${geminiRes.status}`;
+        }
+      } catch (err) {
+        lastError = err.message;
+      }
     }
 
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    if (!success) {
+      return res.status(500).json({ error: `All Gemini models failed. Last error: ${lastError}` });
+    }
 
     // Strip markdown code fences if present
     const cleaned = rawText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
