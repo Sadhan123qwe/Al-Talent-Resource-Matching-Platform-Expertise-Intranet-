@@ -33,6 +33,11 @@ export const supabaseAdmin = (supabaseUrl && supabaseServiceKey)
     })
   : null as any;
 
+export let allowMock = true;
+export function setAllowMock(val: boolean) {
+  allowMock = val;
+}
+
 const DB_FILE = path.join(process.cwd(), 'server', 'db.json');
 
 interface Schema {
@@ -55,265 +60,182 @@ const defaultDB: Schema = {
     }
   ],
   employees: [
-      {
-          "id": "emp1",
-          "name": "santhia",
-          "email": "santhia@unitedtechno.com",
-          "roleTitle": "Principal Java Architect",
-          "yearsExp": 14,
-          "location": "Global Hub",
-          "department": "Engineering",
-          "availability": "Immediate",
-          "utilization": 80,
-          "githubHandle": "santhia-elite",
-          "skills": [
-              "Java",
-              "Spring Boot",
-              "Microservices",
-              "AWS",
-              "Kubernetes",
-              "PostgreSQL",
-              "Docker",
-              "System Design"
-          ],
-          "projectsCompleted": 45,
-          "certifications": [
-              "AWS Solutions Architect",
-              "Oracle Master Java"
-          ],
-          "personalityTags": [
-              "Leader",
-              "Visionary",
-              "Mentor"
-          ],
-          "commitsThisQuarter": 1200,
-          "lastSynced": "1m ago",
-          "bio": "Unparalleled visionary architect with flawless mastery across scalable backend architectures and enterprise Java systems."
-      },
-      {
-          "id": "emp2",
-          "name": "aneesh",
-          "email": "aneesh@unitedtechno.com",
-          "roleTitle": "Senior Full-Stack Engineer",
-          "yearsExp": 8,
-          "location": "Global Hub",
-          "department": "Engineering",
-          "availability": "Immediate",
-          "utilization": 60,
-          "githubHandle": "aneesh-elite",
-          "skills": [
-              "React",
-              "Node.js",
-              "TypeScript",
-              "MongoDB",
-              "GraphQL",
-              "Express",
-              "Tailwind",
-              "Next.js"
-          ],
-          "projectsCompleted": 28,
-          "certifications": [
-              "AWS Developer Associate"
-          ],
-          "personalityTags": [
-              "Driver",
-              "Agile",
-              "Creative"
-          ],
-          "commitsThisQuarter": 850,
-          "lastSynced": "5m ago",
-          "bio": "High-velocity full-stack developer who bridges the gap between beautiful UIs and robust Node.js backend logic."
-      },
-      {
-          "id": "emp3",
-          "name": "muthu",
-          "email": "muthu@unitedtechno.com",
-          "roleTitle": "Cloud DevOps Engineer",
-          "yearsExp": 6,
-          "location": "Global Hub",
-          "department": "Platform",
-          "availability": "Available next month",
-          "utilization": 95,
-          "githubHandle": "muthu-elite",
-          "skills": [
-              "AWS",
-              "GCP",
-              "Terraform",
-              "CI/CD",
-              "Jenkins",
-              "Ansible",
-              "Linux",
-              "Python"
-          ],
-          "projectsCompleted": 34,
-          "certifications": [
-              "CKA",
-              "GCP Professional Cloud Architect"
-          ],
-          "personalityTags": [
-              "Analytical",
-              "Reliable",
-              "Methodical"
-          ],
-          "commitsThisQuarter": 410,
-          "lastSynced": "10m ago",
-          "bio": "Infrastructure automation specialist ensuring zero downtime and massively scalable cloud deployments."
-      },
-      {
-          "id": "emp4",
-          "name": "Meenakshi",
-          "email": "meenakshi@unitedtechno.com",
-          "roleTitle": "Data Scientist",
-          "yearsExp": 4,
-          "location": "Global Hub",
-          "department": "Data Analytics",
-          "availability": "2 Weeks",
-          "utilization": 45,
-          "githubHandle": "meenakshi-elite",
-          "skills": [
-              "Python",
-              "Pandas",
-              "TensorFlow",
-              "PyTorch",
-              "SQL",
-              "Snowflake",
-              "Machine Learning",
-              "Data Visualization"
-          ],
-          "projectsCompleted": 15,
-          "certifications": [
-              "DeepLearning.AI Certified"
-          ],
-          "personalityTags": [
-              "Curious",
-              "Academic",
-              "Detail-Oriented"
-          ],
-          "commitsThisQuarter": 300,
-          "lastSynced": "15m ago",
-          "bio": "Machine learning expert driving predictive analytics and deep learning model integration for enterprise applications."
-      },
-      {
-          "id": "emp5",
-          "name": "jebaraj",
-          "email": "jebaraj@unitedtechno.com",
-          "roleTitle": "Frontend UI/UX Specialist",
-          "yearsExp": 3,
-          "location": "Global Hub",
-          "department": "Design",
-          "availability": "Immediate",
-          "utilization": 20,
-          "githubHandle": "jebaraj-elite",
-          "skills": [
-              "HTML",
-              "CSS",
-              "JavaScript",
-              "React",
-              "Figma",
-              "UI/UX",
-              "Accessibility",
-              "Animation"
-          ],
-          "projectsCompleted": 12,
-          "certifications": [
-              "Google UX Design Professional"
-          ],
-          "personalityTags": [
-              "Empathetic",
-              "Perfectionist",
-              "Collaborator"
-          ],
-          "commitsThisQuarter": 650,
-          "lastSynced": "20m ago",
-          "bio": "Passionate about crafting pixel-perfect, accessible, and dynamic user interfaces that delight customers."
-      },
-      {
-          "id": "emp6",
-          "name": "Arjun Kumar",
-          "email": "arjun@unitedtechno.com",
-          "roleTitle": "Junior Developer",
-          "yearsExp": 1,
-          "location": "Remote",
-          "department": "Engineering",
-          "availability": "Immediate",
-          "utilization": 10,
-          "githubHandle": "arjun-dev",
-          "skills": [
-              "Python",
-              "Django",
-              "SQL"
-          ],
-          "projectsCompleted": 2,
-          "certifications": [],
-          "personalityTags": [
-              "Eager",
-              "Learner"
-          ],
-          "commitsThisQuarter": 120,
-          "lastSynced": "1h ago",
-          "bio": "Rising star developer excited to tackle modern backend challenges."
-      },
-      {
-          "id": "emp7",
-          "name": "Shruti Pillai",
-          "email": "shruti@unitedtechno.com",
-          "roleTitle": "QA Automation Engineer",
-          "yearsExp": 5,
-          "location": "Remote",
-          "department": "Quality",
-          "availability": "1 Week",
-          "utilization": 100,
-          "githubHandle": "shruti-qa",
-          "skills": [
-              "Selenium",
-              "Cypress",
-              "Jest",
-              "Mocha",
-              "QA",
-              "Python"
-          ],
-          "projectsCompleted": 18,
-          "certifications": [
-              "ISTQB Certified"
-          ],
-          "personalityTags": [
-              "Thorough",
-              "Communicator"
-          ],
-          "commitsThisQuarter": 210,
-          "lastSynced": "2h ago",
-          "bio": "Ensuring absolute product stability through rigorous automated testing frameworks."
-      },
-      {
-          "id": "emp8",
-          "name": "Mihail Radu",
-          "email": "mihail@unitedtechno.com",
-          "roleTitle": "Mobile App Developer",
-          "yearsExp": 7,
-          "location": "Remote",
-          "department": "Mobile",
-          "availability": "Immediate",
-          "utilization": 50,
-          "githubHandle": "mihail-mobile",
-          "skills": [
-              "Swift",
-              "Kotlin",
-              "React Native",
-              "Flutter",
-              "Mobile Architecture"
-          ],
-          "projectsCompleted": 22,
-          "certifications": [
-              "Apple Certified iOS Developer"
-          ],
-          "personalityTags": [
-              "Independent",
-              "Innovative"
-          ],
-          "commitsThisQuarter": 550,
-          "lastSynced": "3h ago",
-          "bio": "Veteran mobile developer building seamless cross-platform and native experiences."
-      }
+    {
+      "id": "emp1",
+      "name": "Jebaraj",
+      "email": "arjun@unitedtechno.com",
+      "roleTitle": "Senior Full-Stack Engineer",
+      "yearsExp": 6,
+      "location": "Bengaluru, IN",
+      "department": "Engineering",
+      "availability": "Aug 1",
+      "utilization": 72,
+      "githubHandle": "arjun-git",
+      "skills": [
+        "React",
+        "Node.js",
+        "PostgreSQL",
+        "Docker",
+        "GCP",
+        "TypeScript",
+        "REST APIs",
+        "Redis"
+      ],
+      "projectsCompleted": 8,
+      "certifications": [
+        "AWS Solutions Architect (in progress)",
+        "Google Cloud Professional"
+      ],
+      "personalityTags": [
+        "Collaborative",
+        "Detail-oriented",
+        "Mentor"
+      ],
+      "commitsThisQuarter": 847,
+      "lastSynced": "2h ago",
+      "bio": "Full-stack specialist with 6 years building fintech and e-commerce platforms. Strong in React/Node.js, currently upskilling on AWS."
+    },
+    {
+      "id": "emp2",
+      "name": "Santhiya",
+      "email": "shruti@unitedtechno.com",
+      "roleTitle": "Cloud & Frontend Engineer",
+      "yearsExp": 4,
+      "location": "Pune, IN",
+      "availability": "Available in 2 weeks",
+      "utilization": 55,
+      "department": "Platform",
+      "githubHandle": "shru-cloud",
+      "skills": [
+        "React",
+        "Next.js",
+        "AWS",
+        "Terraform",
+        "Python",
+        "Kubernetes",
+        "CI/CD",
+        "Ansible"
+      ],
+      "projectsCompleted": 5,
+      "certifications": [
+        "AWS Solutions Architect Associate",
+        "Terraform Associate",
+        "CKA"
+      ],
+      "personalityTags": [
+        "Independent",
+        "Problem-solver",
+        "Fast learner"
+      ],
+      "ticketsClosed": 23,
+      "lastSynced": "4h ago",
+      "bio": "Cloud-first engineer with deep AWS and Kubernetes expertise. Recently completed 3 Python certifications — now exploring ML ops."
+    },
+    {
+      "id": "emp3",
+      "name": "Aneesh",
+      "email": "mihail@unitedtechno.com",
+      "roleTitle": "Backend Engineer",
+      "yearsExp": 5,
+      "location": "Chennai, IN",
+      "availability": "Aug 12",
+      "utilization": 98,
+      "department": "Backend Platform",
+      "githubHandle": "mihail-backend",
+      "skills": [
+        "Node.js",
+        "MySQL",
+        "Redis",
+        "Kafka",
+        "Go",
+        "gRPC",
+        "Microservices",
+        "Docker"
+      ],
+      "projectsCompleted": 9,
+      "certifications": [
+        "Kafka Certified Developer",
+        "Redis Certified"
+      ],
+      "personalityTags": [
+        "Strong leader",
+        "Independent",
+        "High output"
+      ],
+      "commitsThisQuarter": 1204,
+      "lastSynced": "1h ago",
+      "bio": "Distributed systems expert with deep backend experience. Kafka and Go specialist."
+    },
+    {
+      "id": "emp4",
+      "name": "Muthu",
+      "email": "priya@unitedtechno.com",
+      "roleTitle": "Data Engineer",
+      "yearsExp": 3,
+      "location": "Chennai, IN",
+      "availability": "Immediately available",
+      "utilization": 40,
+      "department": "Data & Analytics",
+      "githubHandle": "priya-data",
+      "skills": [
+        "Python",
+        "Spark",
+        "Airflow",
+        "dbt",
+        "BigQuery",
+        "Tableau",
+        "SQL",
+        "Pandas"
+      ],
+      "projectsCompleted": 3,
+      "certifications": [
+        "Google Cloud Professional Data Engineer",
+        "dbt Certified"
+      ],
+      "personalityTags": [
+        "Analytical",
+        "Curious",
+        "Team player"
+      ],
+      "commitsThisQuarter": 412,
+      "lastSynced": "5h ago",
+      "bio": "Data pipeline specialist transitioning into ML ops. Recently completed advanced Python ML modules."
+    },
+    {
+      "id": "emp5",
+      "name": "Meenakshi",
+      "email": "ravi@unitedtechno.com",
+      "roleTitle": "DevOps Engineer",
+      "yearsExp": 4,
+      "location": "Hyderabad, IN",
+      "availability": "Available next month",
+      "utilization": 65,
+      "department": "Operations",
+      "githubHandle": "ravi-ops",
+      "skills": [
+        "Kubernetes",
+        "Docker",
+        "Jenkins",
+        "Terraform",
+        "AWS",
+        "Ansible",
+        "Prometheus",
+        "Grafana"
+      ],
+      "projectsCompleted": 6,
+      "certifications": [
+        "CKA",
+        "AWS DevOps Professional",
+        "Terraform Associate"
+      ],
+      "personalityTags": [
+        "Process-oriented",
+        "Reliable",
+        "Cross-functional"
+      ],
+      "lastSynced": "6h ago",
+      "bio": "Platform reliability engineer focused on zero-downtime deployments. Strong IaC background."
+    }
   ],
   projects: [
     {
@@ -343,6 +265,41 @@ export const readDB = (): Schema => {
 export const writeDB = (db: Schema): void => {
   memoryDB = db;
 };
+
+/**
+ * Filters an array of employees by required skills.
+ *
+ * Matching rules (case-insensitive, partial):
+ *   - An employee passes if ANY of their skills contains a required skill as a substring, OR
+ *   - a required skill contains the employee's skill as a substring.
+ *
+ * When `requiredSkills` is empty or undefined the original list is returned unchanged.
+ *
+ * @param employees     - Full list of employees to filter.
+ * @param requiredSkills - Skills extracted from the project description (optional).
+ * @returns Filtered (or original) employee array.
+ */
+export function filterEmployeesBySkills(
+  employees: Employee[],
+  requiredSkills?: string[]
+): Employee[] {
+  if (!requiredSkills || requiredSkills.length === 0) {
+    return employees;
+  }
+
+  const normalizedRequired = requiredSkills.map(s => s.toLowerCase().trim());
+
+  return employees.filter(emp => {
+    if (!emp.skills || emp.skills.length === 0) return false;
+
+    return emp.skills.some(empSkill => {
+      const normalizedEmpSkill = empSkill.toLowerCase().trim();
+      return normalizedRequired.some(reqSkill =>
+        normalizedEmpSkill.includes(reqSkill) || reqSkill.includes(normalizedEmpSkill)
+      );
+    });
+  });
+}
 
 export const Database = {
   // Users
@@ -398,31 +355,47 @@ export const Database = {
   },
 
   // Employees
-  getEmployees: async (): Promise<Employee[]> => {
+  getEmployees: async (filter?: { requiredSkills?: string[] }): Promise<Employee[]> => {
     try {
+      if (!supabase) {
+        throw new Error('Supabase client is not initialized');
+      }
       const { data, error } = await supabase.from('employees').select('*');
       if (error) throw error;
       if (data && data.length > 0) {
-        return data as Employee[];
+        const employees = filterEmployeesBySkills(data as Employee[], filter?.requiredSkills);
+        if (filter?.requiredSkills?.length) {
+          console.log(`[getEmployees] Skill filter applied: ${filter.requiredSkills.join(', ')} → ${employees.length} employees matched`);
+        }
+        return employees;
       } else {
-        console.warn('[Supabase Setup] getEmployees returned 0 rows. Auto-seeding default employees into Supabase...');
+        // Supabase returned 0 rows — use local DB immediately and try to seed Supabase silently
+        console.warn('[Supabase Setup] getEmployees returned 0 rows. Using local fallback and attempting background seed...');
         const defaultEmployees = readDB().employees;
-        const { data: insertData, error: insertError } = await supabase
+
+        // Attempt silent auto-seed (do not block or throw on failure)
+        supabase
           .from('employees')
           .insert(defaultEmployees)
-          .select();
-        
-        if (insertError) {
-          console.error('[Supabase Setup] Auto-seeding employees failed:', insertError.message);
-          return defaultEmployees;
-        }
-        
-        console.log('[Supabase Setup] Auto-seeding employees completed successfully!');
-        return insertData as Employee[];
+          .select()
+          .then(({ error: insertError }) => {
+            if (insertError) {
+              console.warn('[Supabase Setup] Auto-seed failed (RLS or permission issue):', insertError.message);
+            } else {
+              console.log('[Supabase Setup] Auto-seeding employees completed successfully!');
+            }
+          });
+
+        return filterEmployeesBySkills(defaultEmployees, filter?.requiredSkills);
       }
     } catch (e) {
-      console.warn('[Supabase Fallback] getEmployees defaulted to local file db:', (e as Error).message);
-      return readDB().employees;
+      if (allowMock) {
+        console.warn('[Supabase Fallback] getEmployees defaulted to local file db:', (e as Error).message);
+        return filterEmployeesBySkills(readDB().employees, filter?.requiredSkills);
+      } else {
+        console.error('[Supabase Error] getEmployees failed to read database:', (e as Error).message);
+        throw e;
+      }
     }
   },
 

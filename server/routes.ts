@@ -1,9 +1,13 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import { Database, supabaseAdmin } from './db';
+import { Database, supabaseAdmin, supabase } from './db';
 import { getGemini, analyzeRequirements, matchCandidates, calculateChemistry, generateSpotlights } from './gemini';
 import { User } from '../src/types';
+import pg from 'pg';
+const { Client } = pg;
+import fs from 'fs';
+import path from 'path';
 
 export const routes = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'uth2-jwt-token-secret-2026';
@@ -227,6 +231,286 @@ routes.get('/employees', async (req: Request, res: Response) => {
   }
 });
 
+routes.get('/records', async (req: Request, res: Response) => {
+  try {
+    const employees = await Database.getEmployees();
+    res.json(employees);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message || 'Failed to fetch employees' });
+  }
+});
+
+routes.get('/initdb', async (req: Request, res: Response) => {
+  const dbPassword = process.env.SUPABASE_DB_PASSWORD;
+  const dbUrl = process.env.DATABASE_URL;
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+
+  if (!dbUrl && !dbPassword) {
+    return res.status(400).json({
+      success: false,
+      error: 'Database password or connection URL is not configured. Please define SUPABASE_DB_PASSWORD or DATABASE_URL in your .env file.'
+    });
+  }
+
+  let client: any;
+  try {
+    if (dbUrl) {
+      client = new Client({
+        connectionString: dbUrl,
+        ssl: { rejectUnauthorized: false }
+      });
+    } else {
+      const projectRef = supabaseUrl.replace('https://', '').split('.')[0];
+      const host = `db.${projectRef}.supabase.co`;
+      client = new Client({
+        host,
+        port: 6543, // Transaction pooler
+        user: 'postgres',
+        password: dbPassword,
+        database: 'postgres',
+        ssl: { rejectUnauthorized: false }
+      });
+    }
+
+    await client.connect();
+
+    // 1. Create tables SQL
+    const createTablesSql = `
+      DROP TABLE IF EXISTS users, employees, projects, chemistry_reports, spotlight_notifications CASCADE;
+
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('employee', 'manager')),
+        "employeeId" TEXT,
+        department TEXT,
+        "passwordHash" TEXT,
+        "createdAt" TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS employees (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        "roleTitle" TEXT NOT NULL,
+        "yearsExp" INTEGER NOT NULL,
+        location TEXT NOT NULL,
+        department TEXT NOT NULL,
+        availability TEXT NOT NULL,
+        utilization INTEGER NOT NULL,
+        "githubHandle" TEXT,
+        skills TEXT[] DEFAULT '{}',
+        "projectsCompleted" INTEGER DEFAULT 0,
+        certifications TEXT[] DEFAULT '{}',
+        "personalityTags" TEXT[] DEFAULT '{}',
+        bio TEXT,
+        "commitsThisQuarter" INTEGER DEFAULT 0,
+        "ticketsClosed" INTEGER DEFAULT 0,
+        "lastSynced" TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS projects (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        "requiredSkills" TEXT[] DEFAULT '{}',
+        "requiredExperience" INTEGER NOT NULL,
+        "startDate" TEXT NOT NULL,
+        "durationMonths" INTEGER NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('open', 'active', 'completed')),
+        budget TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS chemistry_reports (
+        id TEXT PRIMARY KEY,
+        "chemistryScore" INTEGER NOT NULL,
+        verdict TEXT NOT NULL CHECK (verdict IN ('Excellent', 'Good', 'Fair', 'Poor')),
+        summary TEXT,
+        strengths TEXT[] DEFAULT '{}',
+        risks JSONB DEFAULT '[]'::jsonb,
+        recommendation TEXT,
+        "collaborationHistory" TEXT,
+        bottlenecks TEXT[] DEFAULT '{}',
+        "proposedMembers" TEXT[] DEFAULT '{}',
+        "createdAt" TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS spotlight_notifications (
+        id TEXT PRIMARY KEY,
+        "employeeId" TEXT,
+        "employeeName" TEXT,
+        "signalType" TEXT NOT NULL CHECK ("signalType" IN ('certification', 'skill_growth', 'cross_dept', 'availability')),
+        title TEXT,
+        body TEXT,
+        "relevanceScore" INTEGER DEFAULT 0,
+        seen BOOLEAN DEFAULT FALSE,
+        "createdAt" TIMESTAMPTZ DEFAULT NOW()
+      );
+    `;
+
+    console.log('[InitDB] Creating tables in Supabase...');
+    await client.query(createTablesSql);
+
+    // 2. Read db.json
+    const dbPath = path.join(process.cwd(), 'server', 'db.json');
+    if (!fs.existsSync(dbPath)) {
+      throw new Error(`db.json file not found at ${dbPath}`);
+    }
+    const dbData = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+
+    // 3. Truncate existing data to start clean
+    console.log('[InitDB] Truncating existing tables...');
+    await client.query(`
+      TRUNCATE TABLE users, employees, projects, chemistry_reports, spotlight_notifications CASCADE;
+    `);
+
+    // 4. Import users
+    let usersCount = 0;
+    if (dbData.users && Array.isArray(dbData.users)) {
+      for (const u of dbData.users) {
+        await client.query(
+          `INSERT INTO users (id, name, email, role, "employeeId", department, "passwordHash", "createdAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [u.id, u.name, u.email, u.role, u.employeeId || null, u.department || null, u.passwordHash || null, u.createdAt]
+        );
+        usersCount++;
+      }
+    }
+
+    // 5. Import employees
+    let employeesCount = 0;
+    if (dbData.employees && Array.isArray(dbData.employees)) {
+      for (const e of dbData.employees) {
+        await client.query(
+          `INSERT INTO employees (id, name, email, "roleTitle", "yearsExp", location, department, availability, utilization, "githubHandle", skills, "projectsCompleted", certifications, "personalityTags", bio, "commitsThisQuarter", "ticketsClosed", "lastSynced")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+          [
+            e.id,
+            e.name,
+            e.email,
+            e.roleTitle,
+            e.yearsExp,
+            e.location,
+            e.department,
+            e.availability,
+            e.utilization,
+            e.githubHandle || null,
+            e.skills || [],
+            e.projectsCompleted || 0,
+            e.certifications || [],
+            e.personalityTags || [],
+            e.bio || '',
+            e.commitsThisQuarter || 0,
+            e.ticketsClosed || 0,
+            e.lastSynced || null
+          ]
+        );
+        employeesCount++;
+      }
+    }
+
+    // 6. Import projects
+    let projectsCount = 0;
+    if (dbData.projects && Array.isArray(dbData.projects)) {
+      for (const p of dbData.projects) {
+        await client.query(
+          `INSERT INTO projects (id, title, description, "requiredSkills", "requiredExperience", "startDate", "durationMonths", status, budget)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [
+            p.id,
+            p.title,
+            p.description,
+            p.requiredSkills || [],
+            p.requiredExperience || 0,
+            p.startDate,
+            p.durationMonths || 6,
+            p.status,
+            p.budget || null
+          ]
+        );
+        projectsCount++;
+      }
+    }
+
+    // 7. Import chemistry reports
+    let chemistryReportsCount = 0;
+    if (dbData.chemistryReports && Array.isArray(dbData.chemistryReports)) {
+      for (const c of dbData.chemistryReports) {
+        await client.query(
+          `INSERT INTO chemistry_reports (id, "chemistryScore", verdict, summary, strengths, risks, recommendation, "collaborationHistory", bottlenecks, "proposedMembers", "createdAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [
+            c.id,
+            c.chemistryScore,
+            c.verdict,
+            c.summary || '',
+            c.strengths || [],
+            JSON.stringify(c.risks || []),
+            c.recommendation || '',
+            c.collaborationHistory || '',
+            c.bottlenecks || [],
+            c.proposedMembers || [],
+            c.createdAt || new Date().toISOString()
+          ]
+        );
+        chemistryReportsCount++;
+      }
+    }
+
+    // 8. Import spotlight notifications
+    let spotlightNotificationsCount = 0;
+    if (dbData.spotlightNotifications && Array.isArray(dbData.spotlightNotifications)) {
+      for (const s of dbData.spotlightNotifications) {
+        await client.query(
+          `INSERT INTO spotlight_notifications (id, "employeeId", "employeeName", "signalType", title, body, "relevanceScore", seen, "createdAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [
+            s.id,
+            s.employeeId,
+            s.employeeName,
+            s.signalType,
+            s.title || '',
+            s.body || '',
+            s.relevanceScore || 0,
+            s.seen || false,
+            s.createdAt || new Date().toISOString()
+          ]
+        );
+        spotlightNotificationsCount++;
+      }
+    }
+
+    await client.end();
+
+    res.json({
+      success: true,
+      message: 'Database schema created and seed data imported successfully!',
+      importedCounts: {
+        users: usersCount,
+        employees: employeesCount,
+        projects: projectsCount,
+        chemistryReports: chemistryReportsCount,
+        spotlightNotifications: spotlightNotificationsCount
+      }
+    });
+
+  } catch (err: any) {
+    if (client) {
+      try {
+        await client.end();
+      } catch (endErr) {
+        // ignore client end error
+      }
+    }
+    console.error('[InitDB Error]', err);
+    res.status(500).json({
+      success: false,
+      error: `Initialization failed: ${err.message || err}`
+    });
+  }
+});
+
 routes.get('/employees/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
     const emp = await Database.getEmployeeById(req.params.id);
@@ -372,7 +656,10 @@ routes.post('/match/evaluate', authMiddleware, async (req: Request, res: Respons
       return res.status(400).json({ error: 'Project requirements or description required for match evaluation' });
     }
 
+    // Fetch ALL employees - let the AI ranker decide similarity scores.
+    // Pre-filtering by skill caused empty results when no exact skill match exists (e.g. "Java" not in any employee's skills array).
     const employees = await Database.getEmployees();
+
     const matches = await matchCandidates(
       {
         title: projectTitle || "Custom Search Project",

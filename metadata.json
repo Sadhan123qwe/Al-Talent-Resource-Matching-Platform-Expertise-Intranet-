@@ -1,6 +1,6 @@
 {
-  "name": "United Techno Employee",
-  "description": "AI-powered talent matching, team chemistry prediction, and proactive skill profiling platform.",
+  "name": "NeuralHire",
+  "description": "AI-powered personal talent matching platform — neural ranking, team chemistry prediction, and proactive talent spotlight using Google Gemini AI.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

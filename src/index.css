@@ -2,35 +2,238 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Maison Neue Medium", "Maison Neue", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Maison Neue Medium", "Maison Neue", "Outfit", sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  
-  /* Global Brand Overrides from Custom Palette */
-  --color-blue-300: #a5b4fc; /* Lilac/Indigo 300 */
-  --color-blue-500: #8b5cf6; /* Royal Purple */
-  --color-blue-600: #6366f1; /* Vibrant Indigo */
-  --color-blue-700: #4f46e5; /* Dark Indigo for hover states */
-  --color-blue-50: #f5f3ff;  /* Lavender Ice */
-  
-  --color-brand-royal: #6366f1;
-  --color-brand-blue: #8b5cf6;
-  --color-brand-sky: #a5b4fc;
-  --color-brand-ice: #f5f3ff;
+
+  /* === AURORA DARK — NeuralHire Palette === */
+  --color-brand-royal: #7c3aed;        /* Vivid Violet */
+  --color-brand-blue: #6d28d9;         /* Deep Violet */
+  --color-brand-sky: #8b5cf6;          /* Aurora Violet mid */
+  --color-brand-ice: #0f172a;          /* Deep Navy (surface) */
+  --color-brand-green: #10b981;        /* Emerald Signal */
+  --color-brand-teal: #14b8a6;         /* Teal Glow */
+  --color-brand-glow: #34d399;         /* Bright Emerald Glow */
+  --color-brand-aurora: #a78bfa;       /* Aurora Lavender */
+  --color-brand-pulse: #06ffa5;        /* Neon Pulse Green */
+  --color-brand-hot: #f472b6;          /* Hot Pink accent */
+
+  /* Override blue palette to aurora violet tones */
+  --color-blue-50: #0f0f23;
+  --color-blue-300: #a78bfa;
+  --color-blue-500: #7c3aed;
+  --color-blue-600: #6d28d9;
+  --color-blue-700: #5b21b6;
+}
+
+/* ============================================
+   GLOBAL BASE — Dark Aurora Mode
+   ============================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #FAFAFA; /* Cleaner classic look */
+  background-color: #060b18;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 20% 0%, rgba(124, 58, 237, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 50% at 80% 100%, rgba(16, 185, 129, 0.10) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(6, 255, 165, 0.04) 0%, transparent 60%);
+  background-attachment: fixed;
   overflow-x: hidden;
-  color: #111827; /* Darker more classic text color */
+  color: #e2e8f0;
+  line-height: 1.6;
 }
 
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 code, pre {
   font-family: var(--font-mono);
 }
 
+/* ============================================
+   AURORA GLASS MORPHISM UTILITIES
+   ============================================ */
+.glass {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(124, 58, 237, 0.2);
+}
+
+.glass-green {
+  background: rgba(10, 30, 20, 0.7);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.glass-card {
+  background: rgba(13, 20, 40, 0.8);
+  backdrop-filter: blur(24px) saturate(2);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  box-shadow:
+    0 0 0 1px rgba(124, 58, 237, 0.06),
+    0 4px 24px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* ============================================
+   AURORA GLOW ANIMATIONS
+   ============================================ */
+@keyframes aurora-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes neural-flow {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  30% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes float-up {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes scanline {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 100px; }
+}
+
+@keyframes glow-border {
+  0%, 100% { box-shadow: 0 0 10px rgba(124, 58, 237, 0.3), inset 0 0 10px rgba(124, 58, 237, 0.05); }
+  50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.4), inset 0 0 15px rgba(16, 185, 129, 0.05); }
+}
+
+@keyframes particle-orbit {
+  0% { transform: rotate(0deg) translateX(30px) rotate(0deg); }
+  100% { transform: rotate(360deg) translateX(30px) rotate(-360deg); }
+}
+
+@keyframes data-stream {
+  0% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+@keyframes matrix-rain {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 0% 1000%; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes neon-flicker {
+  0%, 95%, 100% { opacity: 1; }
+  96% { opacity: 0.4; }
+  97% { opacity: 1; }
+  98% { opacity: 0.6; }
+}
+
+.animate-aurora-pulse { animation: aurora-pulse 3s ease-in-out infinite; }
+.animate-float { animation: float-up 4s ease-in-out infinite; }
+.animate-glow-border { animation: glow-border 3s ease-in-out infinite; }
+.animate-shimmer { 
+  background: linear-gradient(90deg, transparent, rgba(124, 58, 237, 0.4), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+}
+.animate-neon-flicker { animation: neon-flicker 6s ease-in-out infinite; }
+
+/* ============================================
+   CUSTOM SCROLLBAR — Aurora Style
+   ============================================ */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.5);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #7c3aed, #10b981);
+  border-radius: 4px;
+}
+
+/* ============================================
+   AURORA NEON TEXT EFFECTS
+   ============================================ */
+.text-aurora-green {
+  color: #10b981;
+  text-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+}
+
+.text-aurora-violet {
+  color: #a78bfa;
+  text-shadow: 0 0 20px rgba(167, 139, 250, 0.5);
+}
+
+.text-neon-pulse {
+  color: #06ffa5;
+  text-shadow: 0 0 10px #06ffa5, 0 0 30px rgba(6, 255, 165, 0.4);
+}
+
+.bg-aurora-gradient {
+  background: linear-gradient(135deg, #7c3aed 0%, #10b981 100%);
+}
+
+.bg-aurora-card {
+  background: linear-gradient(135deg, 
+    rgba(124, 58, 237, 0.08) 0%, 
+    rgba(16, 185, 129, 0.06) 100%);
+  border: 1px solid rgba(124, 58, 237, 0.15);
+}
+
+/* Neural grid background */
+.neural-grid {
+  background-image: 
+    linear-gradient(rgba(124, 58, 237, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 58, 237, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ============================================
+   BUTTON AURORA EFFECTS
+   ============================================ */
+.btn-aurora {
+  background: linear-gradient(135deg, #7c3aed, #10b981);
+  box-shadow: 0 0 20px rgba(124, 58, 237, 0.4), 0 4px 15px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-aurora::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #10b981, #7c3aed);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.btn-aurora:hover::before { opacity: 1; }
+.btn-aurora:hover {
+  box-shadow: 0 0 35px rgba(16, 185, 129, 0.5), 0 6px 20px rgba(0, 0, 0, 0.4);
+  transform: translateY(-1px);
+}
+
+/* ============================================
+   SELECTION
+   ============================================ */
+::selection {
+  background: rgba(124, 58, 237, 0.4);
+  color: #e2e8f0;
+}

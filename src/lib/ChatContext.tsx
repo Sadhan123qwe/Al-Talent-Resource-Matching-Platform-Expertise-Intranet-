@@ -23,7 +23,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       role: 'system',
-      text: 'Welcome to UTE Intelligence! Drag/upload a project spec document or paste your corporate recruitment email to trigger active vector analysis.'
+      text: '🧠 NeuralHire AI is online. Paste a job spec, project brief, or recruitment email to trigger neural talent analysis.'
     }
   ]);
   const [chatLoading, setChatLoading] = useState(false);

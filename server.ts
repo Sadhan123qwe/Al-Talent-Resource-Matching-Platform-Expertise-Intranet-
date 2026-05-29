@@ -45,9 +45,9 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`
 ======================================================
-  UTH-2 AI Talent & Resource Matching Platform (V3)
+  NeuralHire — AI Recruitment Engine (Personal Project)
   Backend Server running on port ${PORT}
-  Host: 0.0.0.0 (Container Access Ready)
+  Host: 0.0.0.0 · Gemini AI v2.5 Flash Powered
 ======================================================
     `);
   });

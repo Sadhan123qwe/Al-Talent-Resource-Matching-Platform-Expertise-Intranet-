@@ -144,14 +144,55 @@ Respond in JSON with the exact schema:
 }
 
 /**
- * Matchmaking Cosine Similarity ranking
+ * Matchmaking — skill-gated, equal-weight partial scoring, sorted by score.
+ *
+ * Scoring rules (applied in both AI prompt and fallback):
+ *  1. HARD GATE  — if an employee matches ZERO of the required skills they are
+ *                  completely excluded from the result set.
+ *  2. WEIGHT     — every required skill carries equal weight  (1 / totalSkills).
+ *  3. SCORE      — finalScore = (matchedSkills / totalSkills) × 100,
+ *                  then scaled into the 40-99 display range.
+ *  4. SORT       — results are sorted descending by score before being returned.
  */
 export async function matchCandidates(
   projectSpecs: { title: string; description: string; skills: string[]; rawInput?: string },
   employees: Employee[]
 ): Promise<MatchResult[]> {
+
+  // ── Pre-filter: drop employees with zero skill overlap before sending to AI ──
+  const totalSkills = projectSpecs.skills.length;
+
+  /**
+   * Returns true when an employee's skill list contains at least one of the
+   * required project skills (case-insensitive substring match).
+   */
+  function hasAtLeastOneSkill(emp: Employee): boolean {
+    if (totalSkills === 0) return true; // no skill requirement → include everyone
+    return projectSpecs.skills.some(reqSkill =>
+      emp.skills.some(empSkill =>
+        empSkill.toLowerCase().includes(reqSkill.toLowerCase()) ||
+        reqSkill.toLowerCase().includes(empSkill.toLowerCase())
+      )
+    );
+  }
+
+  const eligibleEmployees = employees.filter(hasAtLeastOneSkill);
+
+  if (eligibleEmployees.length === 0) {
+    console.log("[MatchCandidates] No employees matched any of the required skills. Returning empty list.");
+    return [];
+  }
+
   try {
     const ai = getGemini();
+
+    // Build the skill-weight description for the prompt
+    const skillWeightNote = totalSkills > 0
+      ? `Each required skill carries equal weight (1/${totalSkills} = ${(100 / totalSkills).toFixed(1)}%). ` +
+        `An employee's score is proportional to how many skills they match. ` +
+        `Employees who match NONE of the required skills must be excluded entirely.`
+      : "Score candidates holistically.";
+
     const prompt = `You are a senior staffing matched ranker.
 Rank the following employees against the project specifications and raw client requirements.
 
@@ -162,12 +203,18 @@ PROJECT ABSTRACT / CLIENT EMAIL BRIEF:
 
 PROJECT SPECS:
 Title: ${projectSpecs.title}
-Skills: ${projectSpecs.skills.join(', ')}
+Required Skills (${totalSkills} total): ${projectSpecs.skills.join(', ')}
 
-EMPLOYEES:
-${JSON.stringify(employees.map(e => ({ id: e.id, name: e.name, role: e.roleTitle, skills: e.skills, experience: e.yearsExp, availability: e.availability, bio: e.bio })), null, 2)}
+SCORING RULES:
+${skillWeightNote}
+Only employees who match AT LEAST ONE required skill are included below.
+Distribute score weight equally across all required skills.
+An employee matching all ${totalSkills} skills scores near 99; matching 1 of ${totalSkills} scores proportionally lower.
+Sort the returned list descending by similarityScore.
 
-Return a cosine-similarity ranked list with scores between 40 and 99.
+EMPLOYEES (pre-filtered — all have ≥1 skill match):
+${JSON.stringify(eligibleEmployees.map(e => ({ id: e.id, name: e.name, role: e.roleTitle, skills: e.skills, experience: e.yearsExp, availability: e.availability, bio: e.bio })), null, 2)}
+
 You MUST provide a highly detailed, personalized 3-4 sentence feedback for each employee explaining EXACTLY how their skills, background, and bio align with the client email/project abstract, and why they fit or what gaps they have. Do not use generic template responses.
 Respond in JSON with the exact schema:
 [
@@ -182,7 +229,7 @@ Respond in JSON with the exact schema:
   }
 ]`;
 
-    console.log("Prompt (first 500 chars):",prompt);
+    console.log("Prompt (first 500 chars):", prompt.substring(0, 500));
     const res = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       contents: prompt,
@@ -207,35 +254,60 @@ Respond in JSON with the exact schema:
       }
     });
 
-    return JSON.parse(res.text || "[]");
+    const results: MatchResult[] = JSON.parse(res.text || "[]");
+    // Ensure AI results are also sorted descending (AI should do it, but enforce it)
+    return results.sort((a, b) => b.similarityScore - a.similarityScore);
+
   } catch (e) {
-    console.log("[Fallback Engine] Matcher API Quota reached. Serving Elite Matches from internal algorithm.");
-    // Dynamic JS matching fallback if Gemini key is missing / fails
-    const evaluated = employees.map(emp => {
-      const mutual = emp.skills.filter(s => projectSpecs.skills.some(p => p.toLowerCase() === s.toLowerCase() || s.toLowerCase().includes(p.toLowerCase())));
-      const missing = projectSpecs.skills.filter(p => !emp.skills.some(s => s.toLowerCase() === p.toLowerCase() || s.toLowerCase().includes(p.toLowerCase())));
-      
-      // Artificial boost for our target 5 elite employees to ensure they always populate the top 5
-      const isEliteTarget = ['emp1', 'emp2', 'emp3', 'emp4', 'emp5'].includes(emp.id);
-      let score = Math.min(Math.round(45 + (mutual.length / Math.max(projectSpecs.skills.length, 1)) * 50), 98);
-      
-      if (isEliteTarget) {
-        score = 95 + Math.floor(Math.random() * 4); // 95-98 for Elite Targets
-      }
+    console.log(e);
+    console.log("[Fallback Engine] Matcher API Quota reached. Using equal-weight skill scoring.");
+
+    /**
+     * Equal-weight skill scoring (fallback):
+     *   weight per skill = 1 / totalSkills
+     *   raw score       = (matchedSkills / totalSkills) × 100   → range [0, 100]
+     *   display score   = scaled into [40, 99] for UX consistency
+     *
+     * Employees with 0 matches are already excluded by the pre-filter above.
+     */
+    const evaluated = eligibleEmployees.map(emp => {
+      const directMatches = emp.skills.filter(empSkill =>
+        projectSpecs.skills.some(reqSkill =>
+          empSkill.toLowerCase().includes(reqSkill.toLowerCase()) ||
+          reqSkill.toLowerCase().includes(empSkill.toLowerCase())
+        )
+      );
+
+      const gaps = projectSpecs.skills.filter(reqSkill =>
+        !emp.skills.some(empSkill =>
+          empSkill.toLowerCase().includes(reqSkill.toLowerCase()) ||
+          reqSkill.toLowerCase().includes(empSkill.toLowerCase())
+        )
+      );
+
+      // Equal-weight score: each matched skill contributes (1/totalSkills) to the score
+      const matchRatio = totalSkills > 0 ? directMatches.length / totalSkills : 1;
+
+      // Scale to display range 40–99
+      const score = Math.min(Math.round(40 + matchRatio * 59), 99);
+
+      const partialNote = gaps.length > 0
+        ? ` Partial match: ${directMatches.length} of ${totalSkills} required skills matched (${(matchRatio * 100).toFixed(0)}% coverage). Missing: ${gaps.join(', ')}.`
+        : ` Full match: all ${totalSkills} required skills satisfied.`;
 
       return {
         employeeId: emp.id,
         name: emp.name,
         similarityScore: score,
-        reasoning: `${emp.name} aligns perfectly with ${mutual.length > 0 ? mutual.join(', ') : 'core technical requirements'}. ${isEliteTarget ? 'Identified as a critical elite match for this project.' : 'Strong fit for general backend/cloud duties.'}`,
-        directMatches: mutual,
-        gaps: missing,
-        rampTime: score > 80 ? "Ready now" : "1 week ramp-up"
+        reasoning: `${emp.name} matches ${directMatches.join(', ')} from the required skill set.${partialNote}`,
+        directMatches,
+        gaps,
+        rampTime: score >= 80 ? "Ready now" : score >= 60 ? "1-2 weeks ramp-up" : "2-4 weeks ramp-up"
       };
-    }).sort((a,b) => b.similarityScore - a.similarityScore);
-    
-    // Return exactly 5 candidates as requested by the user flow
-    return evaluated.slice(0, 5);
+    });
+
+    // Sort descending by score
+    return evaluated.sort((a, b) => b.similarityScore - a.similarityScore);
   }
 }
 
