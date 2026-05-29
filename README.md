@@ -283,4 +283,5 @@ Feel free to fork, learn from, or remix it. Attribution appreciated. 🙏
   *NeuralHire — Personal Project · © 2026*
 
 </div>#   A l - T a l e n t - R e s o u r c e - M a t c h i n g - P l a t f o r m - E x p e r t i s e - I n t r a n e t -  
+ #   A l - T a l e n t - R e s o u r c e - M a t c h i n g - P l a t f o r m - E x p e r t i s e - I n t r a n e t -  
  
